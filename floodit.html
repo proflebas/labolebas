@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flood-It – Labo Lebas</title>
+<link rel="icon" href="logos/favicon.png" type="image/png">
+<style>
+  body{margin:0;font-family:sans-serif;background:#f4f4f9;color:#333}
+  a.header-link{color:inherit;text-decoration:none}
+  header{background:linear-gradient(135deg,#003366,#0055aa);color:white;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;gap:1rem}
+  header img.logo{height:60px}
+  header h1{margin:0;font-size:2.5rem}
+  section{padding:2rem;max-width:560px;margin:auto}
+  .intro{margin:0 0 1.2rem;font-size:1.05rem;line-height:1.5}
+  .card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);padding:1rem}
+  .bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+  .score{font-size:.95rem;color:#555}
+  .score b{font-size:1.4rem;color:#003366;font-variant-numeric:tabular-nums}
+  .opts{display:flex;gap:.5rem;flex-wrap:wrap}
+  select,.btn{font:inherit;font-size:.95rem;border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+  select{border:1px solid #c9cfe3;background:#f0f0f5;color:#003366;font-weight:600}
+  .btn{border:0;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
+  .btn:hover{filter:brightness(1.15)}
+  canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#eef0fb}
+  .pal{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin-top:1rem}
+  .pal button{aspect-ratio:1;border:3px solid transparent;border-radius:12px;cursor:pointer;color:white;font-size:1.3rem;text-shadow:0 1px 2px rgba(0,0,0,.45);display:grid;place-items:center;padding:0;box-shadow:0 3px 8px rgba(0,0,0,.15);transition:transform .2s}
+  .pal button:hover:not(:disabled){transform:scale(1.07)}
+  .pal button:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+  button:focus-visible,select:focus-visible{outline:3px solid #003366;outline-offset:2px}
+  .msg{min-height:2.6em;margin-top:1rem;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:600;color:#003366}
+  .note{display:flex;gap:.5rem;align-items:center;color:#555;font-size:.9rem;margin-top:.6rem;cursor:pointer}
+  .back{display:inline-block;margin-top:1.2rem;color:#003366;font-weight:600;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  footer{background:#003366;color:white;text-align:center;padding:1rem;margin-top:3rem}
+</style>
+</head>
+<body>
+  <a href="index.html" class="header-link">
+    <header>
+      <img src="logos/mascotte-labolebas.png" alt="Logo Labo Lebas" class="logo">
+      <h1>Flood-It</h1>
+    </header>
+  </a>
+
+  <section>
+    <p class="intro">Pars du coin en haut à gauche et recolore ta zone pour envahir toute la grille avant la fin des coups. Chaque couleur choisie absorbe les cases voisines de la même teinte.</p>
+
+    <div class="card">
+      <div class="bar">
+        <div class="score">Coups : <b id="moves">0</b> / <span id="max">25</span> &nbsp;·&nbsp; Record : <b id="best">–</b></div>
+        <div class="opts">
+          <select id="size" aria-label="Taille de la grille">
+            <option value="s">Petite (10×10)</option>
+            <option value="m" selected>Moyenne (14×14)</option>
+            <option value="l">Grande (18×18)</option>
+          </select>
+          <button class="btn" id="new" type="button">Nouvelle partie</button>
+        </div>
+      </div>
+
+      <canvas id="board" role="img" aria-label="Grille de jeu Flood-It"></canvas>
+      <div class="pal" id="pal"></div>
+      <div class="msg" aria-live="polite"><span id="status">À toi de jouer !</span><span id="go"></span></div>
+
+      <label class="note"><input type="checkbox" id="sym"> Mode daltonien (ajoute un symbole sur chaque couleur)</label>
+      <div class="note" style="cursor:default">Clavier : touches 1 à 6.</div>
+    </div>
+
+    <a class="back" href="index.html">← Retour au Labo</a>
+  </section>
+
+  <footer>
+    Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  </footer>
+
+<script>
+(function(){
+  var COLORS=['#e4572e','#f3b700','#3aa655','#2e86de','#8e5bd0','#ff8fb1'];
+  var SYMS=['●','▲','■','◆','★','✚'];
+  var LEVELS={s:{n:10,max:18},m:{n:14,max:25},l:{n:18,max:32}};
+  var cv=document.getElementById('board'),ctx=cv.getContext('2d');
+  var movesEl=document.getElementById('moves'),maxEl=document.getElementById('max'),bestEl=document.getElementById('best');
+  var statusEl=document.getElementById('status'),goEl=document.getElementById('go');
+  var pal=document.getElementById('pal'),symBox=document.getElementById('sym'),sizeSel=document.getElementById('size');
+  var n,max,moves,over,grid,btns=[];
+
+  function getBest(){try{return localStorage.getItem('floodit-best-'+sizeSel.value);}catch(e){return null;}}
+  function setBest(v){try{localStorage.setItem('floodit-best-'+sizeSel.value,v);}catch(e){}}
+  function showBest(){var b=getBest();bestEl.textContent=b?b:'–';}
+
+  COLORS.forEach(function(c,i){
+    var b=document.createElement('button');
+    b.type='button';b.style.background=c;
+    b.setAttribute('aria-label','Couleur '+(i+1));
+    b.addEventListener('click',function(){play(i);});
+    pal.appendChild(b);btns.push(b);
+  });
+
+  function start(){
+    var lv=LEVELS[sizeSel.value];
+    n=lv.n;max=lv.max;moves=0;over=false;grid=[];
+    for(var i=0;i<n*n;i++)grid.push(Math.floor(Math.random()*COLORS.length));
+    maxEl.textContent=max;
+    statusEl.textContent='À toi de jouer !';goEl.innerHTML='';
+    showBest();refresh();
+  }
+
+  function region(){
+    var seen=new Uint8Array(n*n),stack=[0],c=grid[0];seen[0]=1;
+    while(stack.length){
+      var p=stack.pop(),x=p%n,y=(p-x)/n;
+      [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].forEach(function(q){
+        if(q[0]<0||q[1]<0||q[0]>=n||q[1]>=n)return;
+        var k=q[1]*n+q[0];
+        if(!seen[k]&&grid[k]===c){seen[k]=1;stack.push(k);}
+      });
+    }
+    return seen;
+  }
+
+  function play(c){
+    if(over||c===grid[0])return;
+    var seen=region();
+    for(var i=0;i<grid.length;i++)if(seen[i])grid[i]=c;
+    moves++;
+    var won=grid.every(function(v){return v===grid[0];});
+    if(won){
+      over=true;
+      var b=parseInt(getBest(),10);
+      if(!b||moves<b){setBest(moves);statusEl.textContent='Gagné en '+moves+' coups : nouveau record !';showBest();}
+      else statusEl.textContent='Gagné en '+moves+' coups !';
+    }else if(moves>=max){over=true;statusEl.textContent='Perdu : plus de coups disponibles.';}
+    if(over){goEl.innerHTML='<button class="btn" type="button">Rejouer</button>';goEl.firstChild.addEventListener('click',start);}
+    refresh();
+  }
+
+  function refresh(){
+    movesEl.textContent=moves;
+    btns.forEach(function(b,i){b.disabled=over||i===grid[0];});
+    draw();
+  }
+
+  function draw(){
+    var size=cv.clientWidth,dpr=window.devicePixelRatio||1;
+    if(!size)return;
+    cv.width=cv.height=Math.round(size*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    var cell=size/n,gap=Math.max(1,cell*.04),sym=symBox.checked;
+    ctx.clearRect(0,0,size,size);
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=Math.floor(cell*.55)+'px sans-serif';
+    for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+      var v=grid[y*n+x];
+      ctx.fillStyle=COLORS[v];
+      ctx.fillRect(x*cell+gap/2,y*cell+gap/2,cell-gap,cell-gap);
+      if(sym){ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(SYMS[v],x*cell+cell/2,y*cell+cell/2+1);}
+    }
+  }
+
+  document.getElementById('new').addEventListener('click',start);
+  sizeSel.addEventListener('change',start);
+  function updatePal(){btns.forEach(function(b,i){b.textContent=symBox.checked?SYMS[i]:'';});}
+  symBox.addEventListener('change',function(){updatePal();draw();});
+  window.addEventListener('resize',draw);
+  document.addEventListener('keydown',function(e){
+    var k=parseInt(e.key,10);
+    if(k>=1&&k<=6&&!e.ctrlKey&&!e.metaKey&&!e.altKey)play(k-1);
+  });
+  updatePal();
+  start();
+})();
+</script>
+</body>
+</html>
