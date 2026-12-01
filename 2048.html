@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 – Labo Lebas</title>
+<link rel="icon" href="logos/favicon.png" type="image/png">
+<style>
+  body{margin:0;font-family:sans-serif;background:#f4f4f9;color:#333}
+  a.header-link{color:inherit;text-decoration:none}
+  header{background:linear-gradient(135deg,#003366,#0055aa);color:white;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;gap:1rem}
+  header img.logo{height:60px}
+  header h1{margin:0;font-size:2.5rem}
+  section{padding:2rem;max-width:520px;margin:auto}
+  .intro{margin:0 0 1.2rem;font-size:1.05rem;line-height:1.5}
+  .card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);padding:1rem}
+  .bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+  .score{font-size:.95rem;color:#555}
+  .score b{font-size:1.4rem;color:#003366;font-variant-numeric:tabular-nums}
+  .btn{font:inherit;font-size:.95rem;border:0;border-radius:8px;padding:.45rem .8rem;cursor:pointer;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
+  .btn:hover{filter:brightness(1.15)}
+  button:focus-visible{outline:3px solid #003366;outline-offset:2px}
+  #board{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5%;padding:2.5%;background:#c9cfe3;border-radius:10px;aspect-ratio:1;touch-action:none;user-select:none}
+  .t{display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700;font-size:clamp(1.3rem,8vw,2.4rem);background:rgba(255,255,255,.45);color:#003366}
+  .t.d3{font-size:clamp(1.1rem,6.5vw,2rem)}
+  .t.d4{font-size:clamp(.9rem,5vw,1.6rem)}
+  .v2{background:#eef0fb}.v4{background:#dce3f9}.v8{background:#8fb4f0}
+  .v16{background:#4a7fd6;color:#fff}.v32{background:#2e6fd0;color:#fff}.v64{background:#0055aa;color:#fff}
+  .v128{background:#5c4ab3;color:#fff}.v256{background:#8e44ad;color:#fff}.v512{background:#c0392b;color:#fff}
+  .v1024{background:#e67e22;color:#fff}.v2048{background:#f3b700;color:#003366}.vbig{background:#003366;color:#fff}
+  @media (prefers-reduced-motion:no-preference){
+    .new{animation:pop .18s ease-out}
+    .merged{animation:bump .18s ease-out}
+    @keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+    @keyframes bump{50%{transform:scale(1.15)}}
+  }
+  .msg{min-height:2.6em;margin-top:1rem;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:600;color:#003366}
+  .note{color:#555;font-size:.9rem;margin-top:.6rem}
+  .back{display:inline-block;margin-top:1.2rem;color:#003366;font-weight:600;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  footer{background:#003366;color:white;text-align:center;padding:1rem;margin-top:3rem}
+</style>
+</head>
+<body>
+  <a href="index.html" class="header-link">
+    <header>
+      <img src="logos/mascotte-labolebas.png" alt="Logo Labo Lebas" class="logo">
+      <h1>2048</h1>
+    </header>
+  </a>
+
+  <section>
+    <p class="intro">Fais glisser les tuiles : quand deux tuiles identiques se touchent, elles fusionnent. Atteins la tuile 2048 !</p>
+
+    <div class="card">
+      <div class="bar">
+        <div class="score">Score : <b id="score">0</b> &nbsp;·&nbsp; Record : <b id="best">0</b></div>
+        <button class="btn" id="new" type="button">Nouvelle partie</button>
+      </div>
+
+      <div id="board" role="grid" aria-label="Grille du jeu 2048"></div>
+      <div class="msg" aria-live="polite"><span id="status">À toi de jouer !</span><span id="go"></span></div>
+      <div class="note">Flèches du clavier, ou glisse le doigt sur la grille.</div>
+    </div>
+
+    <a class="back" href="index.html">← Retour au Labo</a>
+  </section>
+
+  <footer>
+    Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  </footer>
+
+<script>
+(function(){
+  var N=4,grid,score,best=0,over,won,keep,fresh,merged;
+  var boardEl=document.getElementById('board'),scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+  var statusEl=document.getElementById('status'),goEl=document.getElementById('go');
+
+  try{best=parseInt(localStorage.getItem('2048-best'),10)||0;}catch(e){}
+
+  function start(){
+    grid=[];for(var i=0;i<N*N;i++)grid.push(0);
+    score=0;over=false;won=false;keep=false;fresh=-1;merged={};
+    addTile();addTile();
+    statusEl.textContent='À toi de jouer !';goEl.innerHTML='';
+    render();
+  }
+
+  function addTile(){
+    var empty=[];
+    grid.forEach(function(v,i){if(!v)empty.push(i);});
+    if(!empty.length)return;
+    fresh=empty[Math.floor(Math.random()*empty.length)];
+    grid[fresh]=Math.random()<.9?2:4;
+  }
+
+  function lineIdx(dir,i){
+    var r=[],k;
+    for(k=0;k<N;k++){
+      if(dir===0)r.push(i*N+k);
+      else if(dir===1)r.push(i*N+(N-1-k));
+      else if(dir===2)r.push(k*N+i);
+      else r.push((N-1-k)*N+i);
+    }
+    return r;
+  }
+
+  function move(dir){
+    if(over)return;
+    var moved=false,gain=0;merged={};fresh=-1;
+    for(var i=0;i<N;i++){
+      var idx=lineIdx(dir,i),vals=idx.map(function(p){return grid[p];});
+      var a=vals.filter(Boolean),out=[],mk=[];
+      for(var j=0;j<a.length;j++){
+        if(a[j]===a[j+1]){out.push(a[j]*2);mk[out.length-1]=true;gain+=a[j]*2;j++;}
+        else out.push(a[j]);
+      }
+      while(out.length<N)out.push(0);
+      idx.forEach(function(p,k){
+        if(grid[p]!==out[k])moved=true;
+        grid[p]=out[k];
+        if(mk[k])merged[p]=true;
+      });
+    }
+    if(!moved)return;
+    score+=gain;
+    if(score>best){best=score;try{localStorage.setItem('2048-best',best);}catch(e){}}
+    addTile();
+    check();
+    render();
+  }
+
+  function canMove(){
+    for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+      var v=grid[y*N+x];
+      if(!v)return true;
+      if(x<N-1&&grid[y*N+x+1]===v)return true;
+      if(y<N-1&&grid[(y+1)*N+x]===v)return true;
+    }
+    return false;
+  }
+
+  function check(){
+    if(!won&&!keep&&grid.indexOf(2048)>-1){
+      won=true;over=true;
+      statusEl.textContent='Bravo, tu as atteint 2048 !';
+      goEl.innerHTML='<button class="btn" type="button">Continuer</button>';
+      goEl.firstChild.addEventListener('click',function(){keep=true;over=false;won=false;statusEl.textContent='À toi de jouer !';goEl.innerHTML='';});
+    }else if(!canMove()){
+      over=true;
+      statusEl.textContent='Partie terminée : plus aucun mouvement possible.';
+      goEl.innerHTML='<button class="btn" type="button">Rejouer</button>';
+      goEl.firstChild.addEventListener('click',start);
+    }
+  }
+
+  function render(){
+    scoreEl.textContent=score;bestEl.textContent=best;
+    boardEl.innerHTML='';
+    grid.forEach(function(v,i){
+      var d=document.createElement('div');
+      d.className='t'+(v?' v'+(v>2048?'big':v):'')+(v>=1000?' d4':v>=100?' d3':'')+(i===fresh?' new':'')+(merged[i]?' merged':'');
+      d.textContent=v||'';
+      d.setAttribute('role','gridcell');
+      boardEl.appendChild(d);
+    });
+  }
+
+  document.addEventListener('keydown',function(e){
+    var k={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3}[e.key];
+    if(k===undefined||e.ctrlKey||e.metaKey||e.altKey)return;
+    e.preventDefault();move(k);
+  });
+
+  var sx,sy;
+  boardEl.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  boardEl.addEventListener('touchend',function(e){
+    var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:0);else move(dy>0?3:2);
+  },{passive:true});
+
+  document.getElementById('new').addEventListener('click',start);
+  start();
+})();
+</script>
+</body>
+</html>

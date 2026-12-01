@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sokoban – Labo Lebas</title>
+<link rel="icon" href="logos/favicon.png" type="image/png">
+<style>
+  body{margin:0;font-family:sans-serif;background:#f4f4f9;color:#333}
+  a.header-link{color:inherit;text-decoration:none}
+  header{background:linear-gradient(135deg,#003366,#0055aa);color:white;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;gap:1rem}
+  header img.logo{height:60px}
+  header h1{margin:0;font-size:2.5rem}
+  section{padding:2rem;max-width:560px;margin:auto}
+  .intro{margin:0 0 1.2rem;font-size:1.05rem;line-height:1.5}
+  .card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);padding:1rem}
+  .bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+  .score{font-size:.95rem;color:#555}
+  .score b{font-size:1.3rem;color:#003366;font-variant-numeric:tabular-nums}
+  .opts{display:flex;gap:.5rem;flex-wrap:wrap}
+  select{font:inherit;font-size:.95rem;border:1px solid #c9cfe3;background:#f0f0f5;color:#003366;font-weight:600;border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+  .btn{font:inherit;font-size:.95rem;border:0;border-radius:8px;padding:.45rem .8rem;cursor:pointer;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
+  .btn:hover{filter:brightness(1.15)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  button:focus-visible,select:focus-visible{outline:3px solid #003366;outline-offset:2px}
+  canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#eef0fb;touch-action:none}
+  .pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:.4rem;justify-content:center;margin-top:1rem}
+  .pad .btn{font-size:1.3rem;padding:0}
+  .pad .up{grid-column:2}
+  @media (pointer:coarse){.pad{display:grid}}
+  .msg{min-height:2.6em;margin-top:1rem;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:600;color:#003366}
+  .note{color:#555;font-size:.9rem;margin-top:.6rem;line-height:1.4}
+  .back{display:inline-block;margin-top:1.2rem;color:#003366;font-weight:600;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  footer{background:#003366;color:white;text-align:center;padding:1rem;margin-top:3rem}
+</style>
+</head>
+<body>
+  <a href="index.html" class="header-link">
+    <header>
+      <img src="logos/mascotte-labolebas.png" alt="Logo Labo Lebas" class="logo">
+      <h1>Sokoban</h1>
+    </header>
+  </a>
+
+  <section>
+    <p class="intro">Pousse toutes les caisses orange sur les cibles rouges. Tu peux seulement pousser une caisse : jamais la tirer, ni en pousser deux à la fois.</p>
+
+    <div class="card">
+      <div class="bar">
+        <div class="score">Déplacements : <b id="moves">0</b> &nbsp;·&nbsp; Poussées : <b id="pushes">0</b> &nbsp;·&nbsp; Record : <b id="best">–</b></div>
+        <div class="opts">
+          <select id="lvl" aria-label="Choix du niveau"></select>
+          <button class="btn" id="undo" type="button">Annuler</button>
+          <button class="btn" id="reset" type="button">Recommencer</button>
+        </div>
+      </div>
+
+      <canvas id="board" role="img" aria-label="Plateau de Sokoban"></canvas>
+
+      <div class="pad">
+        <button class="btn up" data-d="0,-1" type="button" aria-label="Haut">▲</button>
+        <button class="btn" data-d="-1,0" type="button" aria-label="Gauche">◀</button>
+        <button class="btn" data-d="0,1" type="button" aria-label="Bas">▼</button>
+        <button class="btn" data-d="1,0" type="button" aria-label="Droite">▶</button>
+      </div>
+
+      <div class="msg" aria-live="polite"><span id="status">À toi de jouer !</span><span id="go"></span></div>
+      <div class="note">Flèches du clavier ou glisse le doigt sur la grille. Touche U (ou Retour arrière) pour annuler, R pour recommencer.</div>
+    </div>
+
+    <a class="back" href="index.html">← Retour au Labo</a>
+  </section>
+
+  <footer>
+    Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  </footer>
+
+<script>
+(function(){
+  var LEVELS=[
+    ["#######","#.    #","# $@  #","#     #","#######"],
+    ["########","#      #","# .##. #","# $  $ #","#  @   #","########"],
+    ["########","#  #   #","# $. $ #","#  @ . #","#  #   #","########"],
+    ["#######","#     #","# $$  #","#  @  #","#.   .#","#######"],
+    ["  ####","###  ###","#   $  #","# #$ # #","# .@.  #","########"],
+    ["#########","#   #   #","# $ . $ #","#  .@.  #","# $ . $ #","#   #   #","#########"],
+    [" ######"," #    #","##$## #","#  $@ #","# ..  #","#######"],
+    [" ########"," #  .   #"," # $#$# #"," #  .@. #"," # $#$# #"," #  .   #"," ########"],
+    [" #######","##     ##","#  $ $  #","# #.#.# #","#  $@$  #","# #.#.# #","##     ##"," #######"],
+    ["########", "## $  .#", "#      #", "#  $ #.#", "##$#$ .#", "#@ #  .#", "########"],
+    ["########", "#  .. .#", "##$#   #", "##  #  #", "#@$  $ #", "# $  .##", "########"],
+    ["#########", "# ##   .#", "#   $  ##", "# .$# ###", "##$ $$ ##", "##@  ...#", "#########"],
+    ["########", "# ##  .#", "#@$  #.#", "# $#   #", "#.$  $ #", "#.#.$  #", "########"],
+    ["########", "# $  + #", "# ##$$##", "#.    .#", "#.##$  #", "#   .$ #", "########"],
+    ["#########", "##+$  $.#", "# $#  $ #", "#    $  #", "##.#$ # #", "#..  # .#", "#########"],
+    ["#########", "#. #  ..#", "# $# #.##", "# $  # .#", "#@$$$$ .#", "# $   . #", "#########"]
+  ];
+  var cv=document.getElementById('board'),ctx=cv.getContext('2d');
+  var movesEl=document.getElementById('moves'),pushesEl=document.getElementById('pushes'),bestEl=document.getElementById('best');
+  var statusEl=document.getElementById('status'),goEl=document.getElementById('go'),sel=document.getElementById('lvl');
+  var cur=0,W,H,wall,goal,inside,boxes,p,moves,pushes,hist,done;
+
+  LEVELS.forEach(function(l,i){var o=document.createElement('option');o.value=i;o.textContent='Niveau '+(i+1)+(i===LEVELS.length-1?' – Boss':'');sel.appendChild(o);});
+  try{var s=parseInt(localStorage.getItem('sokoban-level'),10);if(s>=0&&s<LEVELS.length)cur=s;}catch(e){}
+
+  function getBest(){try{return localStorage.getItem('sokoban-best-'+cur);}catch(e){return null;}}
+  function setBest(v){try{localStorage.setItem('sokoban-best-'+cur,v);}catch(e){}}
+
+  function load(i){
+    cur=i;sel.value=i;
+    try{localStorage.setItem('sokoban-level',i);}catch(e){}
+    var rows=LEVELS[i];
+    H=rows.length;W=Math.max.apply(null,rows.map(function(r){return r.length;}));
+    wall=[];goal=[];boxes=[];p=0;
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+      var c=rows[y].charAt(x)||' ',k=y*W+x;
+      wall[k]=c==='#';goal[k]=(c==='.'||c==='*'||c==='+');
+      if(c==='$'||c==='*')boxes.push(k);
+      if(c==='@'||c==='+')p=k;
+    }
+    inside=[];var st=[p];inside[p]=true;
+    while(st.length){
+      var q=st.pop(),qx=q%W,qy=(q-qx)/W;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+        var nx=qx+d[0],ny=qy+d[1];
+        if(nx<0||ny<0||nx>=W||ny>=H)return;
+        var n=ny*W+nx;
+        if(!wall[n]&&!inside[n]){inside[n]=true;st.push(n);}
+      });
+    }
+    moves=0;pushes=0;hist=[];done=false;
+    statusEl.textContent='À toi de jouer !';goEl.innerHTML='';
+    refresh();
+  }
+
+  function refresh(){
+    movesEl.textContent=moves;pushesEl.textContent=pushes;
+    var b=getBest();bestEl.textContent=b?b:'–';
+    document.getElementById('undo').disabled=!hist.length||done;
+    draw();
+  }
+
+  function move(dx,dy){
+    if(done)return;
+    var x=p%W,y=(p-x)/W,nx=x+dx,ny=y+dy;
+    if(nx<0||ny<0||nx>=W||ny>=H)return;
+    var n=ny*W+nx;
+    if(wall[n])return;
+    var bi=boxes.indexOf(n),snap={p:p,boxes:boxes.slice(),moves:moves,pushes:pushes};
+    if(bi>-1){
+      var bx=nx+dx,by=ny+dy;
+      if(bx<0||by<0||bx>=W||by>=H)return;
+      var nb=by*W+bx;
+      if(wall[nb]||boxes.indexOf(nb)>-1)return;
+      boxes[bi]=nb;pushes++;
+    }
+    hist.push(snap);p=n;moves++;
+    if(boxes.every(function(k){return goal[k];}))win();
+    refresh();
+  }
+
+  function win(){
+    done=true;
+    var b=parseInt(getBest(),10),rec=!b||moves<b;
+    if(rec)setBest(moves);
+    statusEl.textContent='Niveau réussi en '+moves+' déplacements'+(rec?' : nouveau record !':' !');
+    if(cur<LEVELS.length-1){
+      goEl.innerHTML='<button class="btn" type="button">Niveau suivant</button>';
+      goEl.firstChild.addEventListener('click',function(){load(cur+1);});
+    }else{
+      statusEl.textContent+=' Tu as fini tous les niveaux, bravo !';
+      goEl.innerHTML='<button class="btn" type="button">Rejouer</button>';
+      goEl.firstChild.addEventListener('click',function(){load(0);});
+    }
+  }
+
+  function undo(){
+    if(!hist.length||done)return;
+    var s=hist.pop();p=s.p;boxes=s.boxes;moves=s.moves;pushes=s.pushes;
+    refresh();
+  }
+
+  function rr(x,y,w,h,r){
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
+  }
+
+  function draw(){
+    var size=cv.clientWidth,dpr=window.devicePixelRatio||1;
+    if(!size)return;
+    cv.width=cv.height=Math.round(size*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    var c=Math.floor(size/Math.max(W,H)),ox=(size-c*W)/2,oy=(size-c*H)/2;
+    ctx.clearRect(0,0,size,size);
+    function pos(k){var x=k%W;return [ox+x*c,oy+((k-x)/W)*c];}
+    for(var k=0;k<W*H;k++){
+      var a=pos(k),X=a[0],Y=a[1];
+      if(wall[k]){
+        ctx.fillStyle='#003366';ctx.fillRect(X,Y,c,c);
+        ctx.fillStyle='#0055aa';ctx.fillRect(X+c*.07,Y+c*.07,c*.86,c*.86);
+      }else if(inside[k]){
+        ctx.fillStyle='#fff';ctx.fillRect(X,Y,c,c);
+        ctx.strokeStyle='#e3e6f5';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,c-1,c-1);
+        if(goal[k]){ctx.fillStyle='#e4572e';ctx.beginPath();ctx.arc(X+c/2,Y+c/2,c*.17,0,7);ctx.fill();}
+      }
+    }
+    boxes.forEach(function(k){
+      var a=pos(k),on=goal[k],m=c*.1;
+      ctx.fillStyle=on?'#3aa655':'#f39c12';
+      rr(a[0]+m,a[1]+m,c-2*m,c-2*m,c*.12);ctx.fill();
+      ctx.strokeStyle=on?'#1f7a3a':'#b9700a';ctx.lineWidth=Math.max(2,c*.06);ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a[0]+m*2,a[1]+m*2);ctx.lineTo(a[0]+c-m*2,a[1]+c-m*2);
+      ctx.moveTo(a[0]+c-m*2,a[1]+m*2);ctx.lineTo(a[0]+m*2,a[1]+c-m*2);
+      ctx.stroke();
+    });
+    var pp=pos(p),cx=pp[0]+c/2,cy=pp[1]+c/2;
+    ctx.fillStyle='#003366';ctx.beginPath();ctx.arc(cx,cy,c*.36,0,7);ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.arc(cx-c*.12,cy-c*.05,c*.07,0,7);ctx.arc(cx+c*.12,cy-c*.05,c*.07,0,7);ctx.fill();
+  }
+
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(d){e.preventDefault();move(d[0],d[1]);return;}
+    var k=e.key.toLowerCase();
+    if(k==='u'||e.key==='Backspace'){e.preventDefault();undo();}
+    else if(k==='r')load(cur);
+  });
+
+  var sx,sy;
+  cv.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  cv.addEventListener('touchend',function(e){
+    var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+    if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);else move(0,dy>0?1:-1);
+  },{passive:true});
+
+  document.querySelectorAll('.pad .btn').forEach(function(b){
+    b.addEventListener('click',function(){var d=b.getAttribute('data-d').split(',');move(+d[0],+d[1]);});
+  });
+  document.getElementById('undo').addEventListener('click',undo);
+  document.getElementById('reset').addEventListener('click',function(){load(cur);});
+  sel.addEventListener('change',function(){load(parseInt(sel.value,10));});
+  window.addEventListener('resize',draw);
+  load(cur);
+})();
+</script>
+</body>
+</html>
