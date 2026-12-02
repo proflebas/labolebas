@@ -371,6 +371,26 @@
   padding:.2rem .3rem; font:inherit; color:inherit; text-align:left; cursor:pointer; border-radius:8px;
 }
 .prog-jump:hover{ background: rgba(0,0,0,.04); }
+
+.duo{display:flex;flex-wrap:wrap;gap:24px 48px;justify-content:center}
+.col{text-align:center}
+.tile{text-shadow:0 1px 2px rgba(0,0,0,.28)}
+.tile.wide{width:240px}
+.tile small{font-weight:400;font-size:14px;margin-top:4px}
+footer a{color:#fff}
+.tile.radio{background:#1db954}
+.tile.parents{background:#607d8b}
+.tile.multimatch{background:linear-gradient(135deg,#c2185b,#e91e63)}
+.tile.envers{background:linear-gradient(135deg,#33691e,#689f38)}
+.tile.sokoban{background:linear-gradient(135deg,#6d4c41,#8d6e63)}
+.tile.g2048{background:linear-gradient(135deg,#bf360c,#e64a19)}
+.tile.flood{background:linear-gradient(135deg,#1565c0,#1e88e5)}
+.tile.calcu{background:linear-gradient(135deg,#c62828,#e53935)}
+.tile.scratch{background:linear-gradient(135deg,#ef6c00,#ffa726)}
+.tile.atelier{background:#2980b9}
+.tile.jmaths{background:#8e44ad}
+
+
   </style>
 </head>
 <body>
@@ -380,27 +400,13 @@
   </header>
 
 <nav>
-  <a href="#En Classe">En Classe</a>
-  <a href="#6e">6e</a>
-  <a href="#5e">5e</a>
-  <a href="#4e">4e</a>
-  <a href="#bonus">Bonus</a>
+<a href="#6e">6e</a>
+<a href="#5e">5e</a>
+<a href="#4e">4e</a>
+<a href="#classe">En classe</a>
+<a href="#creations">Créations</a>
+<a href="#jeux">Jeux</a>
 </nav>
-
-<section id="prof">
-  <h2>En Classe</h2>
-  <div class="tile-container">
-    <a class="tile labomep" href="https://labomep.sesamath.net" target="_blank">Labomep</a>
-    <a class="tile mathador" href="Mathador.html" target="_blank">Mathador</a>
-    <a class="tile neo" href="https://www.eduprovence.fr/timeline/timeline" target="_blank" rel="noopener">Néo</a>
-    <a class="tile iparcours6e" href="https://www.apprendre-en-maternelles.com/Quizz/TICE_single/menu.htm" target="_blank">Calcul@tice</a>
-    <a class="tile mentales" href="https://mathsmentales.net" target="_blank">MathsMentales</a>
-    <a class="tile trio" href="https://www.acamus.net/images/dossier_personnel/jpavageau/trio_math_game_acpoitiers/index.html" target="_blank">Trio</a>
-    <a class="tile mathlive" href="https://go.mathlive.fr" target="_blank">MathLive</a>
-    <a class="tile numworks" href="https://www.jeuxmaths.fr/jeux-de-maths-en-ligne.html" target="_blank" rel="noopener" aria-label="Calculatrice NumWorks en ligne">Jeux Maths</a>
-    <a class="tile chronoline" href="https://degrangem.forge.apps.education.fr/ChronoLine" target="_blank">Chronoline</a>
-  </div>
-</section>
 
 <section id="6e">
   <h2>Ressources 6e</h2>
@@ -1018,25 +1024,53 @@
 </section>
 </section> <!-- fin de #quatrieme-by-theme -->
 
-<section id="bonus">
-  <h2>Bonus : Jeux et Projets</h2>
-  <div class="tile-container">
+<section id="classe">
+  <div class="duo">
+    <div class="col">
+      <h2>En classe</h2>
+      <div class="tile-container">
+        <a class="tile labomep" href="https://labomep.sesamath.net" target="_blank" rel="noopener">Labomep</a>
+        <a class="tile neo" href="https://www.eduprovence.fr/timeline/timeline" target="_blank" rel="noopener">Néo</a>
+      </div>
+    </div>
+    <div class="col">
+      <h2>Familles</h2>
+      <div class="tile-container">
+        <a class="tile radio" href="https://deezer.com/show/1001880511" target="_blank" rel="noopener">Radio'D</a>
+        <a class="tile parents" href="parents.html">Espace Parents</a>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <a class="tile" href="scratch.html" style="background-color: #FFA500; color: white;">Jeux Scratch</a>
-    <a class="tile" href="atelier web.html" style="background-color: #2980b9; color: white;">Atelier Web</a>
-    <a class="tile" href="cineclub.html" style="background-color: #c0392b; color: white;">Ciné Club</a>
-    <a class="tile" href="parents.html" style="background-color: #607d8b; color: white;">Espace Parents</a>
-    <a class="tile" href="radiod.html" target="_blank" style="background-color: #1db954; color: white;">Radio'D</a>
-    <a class="tile" href="floodit.html" style="background-color: #c0392b; color: white;">Flood It</a>
-    <a class="tile" href="2048.html" style="background-color: #c0392b; color: white;">2048</a>
-    <a class="tile" href="sokoban.html" style="background-color: #39c02b; color: white;">Sokoban</a> 
-    <a class="tile" href="table-envers.html" style="background-color: #39c02b; color: white;">Table inversée</a>
-    <a class="tile" href="multimatch.html" style="background-color: #39c02b; color: white;">MultiMatch</a>
+<section id="creations">
+  <h2 style="text-align:center">Créations des élèves</h2>
+  <div class="tile-container">
+    <a class="tile wide scratch" href="scratch.html">Jeux Scratch<small>Jeux programmés par les élèves</small></a>
+    <a class="tile wide atelier" href="atelier web.html">Atelier Web<small>Sites créés par les élèves</small></a>
+  </div>
+</section>
+
+<section id="jeux">
+  <h2 style="text-align:center">Jeux</h2>
+  <div class="tile-container">
+    <a class="tile multimatch" href="multimatch.html">Multimatch</a>
+    <a class="tile envers" href="table-envers.html">Table à l'envers</a>
+    <a class="tile mathador" href="Mathador.html" target="_blank">Mathador</a>
+    <a class="tile sokoban" href="sokoban.html">Sokoban</a>
+    <a class="tile g2048" href="2048.html">2048</a>
+    <a class="tile flood" href="floodit.html">Flood-It</a>
+    <a class="tile trio" href="https://www.acamus.net/images/dossier_personnel/jpavageau/trio_math_game_acpoitiers/index.html" target="_blank" rel="noopener">Trio</a>
+    <a class="tile calcu" href="https://calculatice.ac-lille.fr/exercices/#niveaux" target="_blank" rel="noopener">Calcul@tice</a>
+    <a class="tile jmaths" href="https://www.jeuxmaths.fr/jeux-de-maths-en-ligne.html" target="_blank" rel="noopener">Jeux Maths</a>
   </div>
 </section>
 
 <footer>
   Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  <p style="margin:10px 0 0;font-size:.85rem;opacity:.8">Espace enseignant :
+  <a href="https://mathsmentales.net" target="_blank" rel="noopener">MathsMentales</a> ·
+  <a href="https://degrangem.forge.apps.education.fr/ChronoLine" target="_blank" rel="noopener">Chronoline</a></p>
 </footer>
 
 <script>
