@@ -20,8 +20,8 @@
   .btn{font:inherit;font-size:.95rem;border:0;border-radius:8px;padding:.45rem .8rem;cursor:pointer;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
   .btn:hover{filter:brightness(1.15)}
   button:focus-visible{outline:3px solid #003366;outline-offset:2px}
-  #board{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5%;padding:2.5%;background:#c9cfe3;border-radius:10px;aspect-ratio:1;touch-action:none;user-select:none}
-  .t{display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700;font-size:clamp(1.3rem,8vw,2.4rem);background:rgba(255,255,255,.45);color:#003366}
+  #board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:2.5%;padding:2.5%;box-sizing:border-box;background:#c9cfe3;border-radius:10px;aspect-ratio:1;touch-action:none;user-select:none}
+  .t{min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700;font-size:clamp(1.3rem,8vw,2.4rem);background:rgba(255,255,255,.45);color:#003366}
   .t.d3{font-size:clamp(1.1rem,6.5vw,2rem)}
   .t.d4{font-size:clamp(.9rem,5vw,1.6rem)}
   .v2{background:#eef0fb}.v4{background:#dce3f9}.v8{background:#8fb4f0}

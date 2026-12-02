@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table à l’envers – Labo Lebas</title>
+<link rel="icon" href="logos/favicon.png" type="image/png">
+<style>
+  body{margin:0;font-family:sans-serif;background:#f4f4f9;color:#333}
+  a.header-link{color:inherit;text-decoration:none}
+  header{background:linear-gradient(135deg,#003366,#0055aa);color:white;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;gap:1rem}
+  header img.logo{height:60px}
+  header h1{margin:0;font-size:2.5rem}
+  section{padding:2rem;max-width:560px;margin:auto}
+  .intro{margin:0 0 1.2rem;font-size:1.05rem;line-height:1.5}
+  .card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);padding:1rem}
+  .bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+  .score{font-size:.95rem;color:#555}
+  .score b{font-size:1.3rem;color:#003366;font-variant-numeric:tabular-nums}
+  .opts{display:flex;gap:.5rem;flex-wrap:wrap}
+  select{font:inherit;font-size:.95rem;border:1px solid #c9cfe3;background:#f0f0f5;color:#003366;font-weight:600;border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+  .btn{font:inherit;font-size:.95rem;border:0;border-radius:8px;padding:.45rem .9rem;cursor:pointer;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
+  .btn:hover{filter:brightness(1.15)}
+  button:focus-visible,select:focus-visible{outline:3px solid #003366;outline-offset:2px}
+  .target{text-align:center;margin:.4rem 0 .6rem;min-height:5.2rem}
+  .target .q{font-size:.95rem;color:#555}
+  .target .n{font-size:3rem;font-weight:800;color:#003366;line-height:1.1;font-variant-numeric:tabular-nums}
+  .target .many{font-size:.85rem;color:#8e44ad;font-weight:600}
+  .timer{height:12px;background:#eef0fb;border-radius:6px;overflow:hidden;margin-bottom:1rem}
+  .timer i{display:block;height:100%;width:100%;background:#3aa655}
+  #grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  #grid .h{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,#003366,#0055aa);color:white;font-weight:700;font-size:clamp(1.1rem,5vw,1.6rem)}
+  #grid .h.corner{background:none;color:#003366;font-size:1.6rem}
+  .cell{aspect-ratio:1;border:0;border-radius:8px;background:#eef0fb;color:#003366;font:700 clamp(.95rem,4.2vw,1.4rem) sans-serif;cursor:pointer;padding:0;transition:background .15s}
+  .cell:hover:not(:disabled){background:#dce3f9}
+  .cell:disabled{cursor:default}
+  .cell.ok{background:#3aa655;color:#fff}
+  .cell.miss{background:#f39c12;color:#fff}
+  .cell.bad{background:#e4572e}
+  @media (prefers-reduced-motion:no-preference){.cell.bad{animation:shake .25s}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}}
+  .msg{min-height:3em;margin-top:1rem;display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:600;color:#003366}
+  .rules{margin:.8rem 0 0;padding-left:1.1rem;color:#555;font-size:.9rem;line-height:1.5}
+  .back{display:inline-block;margin-top:1.2rem;color:#003366;font-weight:600;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  footer{background:#003366;color:white;text-align:center;padding:1rem;margin-top:3rem}
+</style>
+</head>
+<body>
+  <a href="index.html" class="header-link">
+    <header>
+      <img src="logos/mascotte-labolebas.png" alt="Logo Labo Lebas" class="logo">
+      <h1>Table à l’envers</h1>
+    </header>
+  </a>
+
+  <section>
+    <p class="intro">Un résultat apparaît : clique sur la case de la table où il doit se trouver, à l’intersection de la bonne ligne et de la bonne colonne. Réponds vite, le temps est compté !</p>
+
+    <div class="card">
+      <div class="bar">
+        <div class="score">Score : <b id="score">0</b> / 500 &nbsp;·&nbsp; Record : <b id="best">–</b> &nbsp;·&nbsp; <span id="prog">0 / 25</span></div>
+        <div class="opts">
+          <select id="diff" aria-label="Difficulté">
+            <option value="f">Facile (tables de 2 à 6, 12 s)</option>
+            <option value="n" selected>Normal (de 2 à 10, 8 s)</option>
+            <option value="e">Expert (de 2 à 10, 5 s)</option>
+          </select>
+          <button class="btn" id="start" type="button">Commencer</button>
+        </div>
+      </div>
+
+      <div class="target" aria-live="polite"><div class="q" id="q">Appuie sur « Commencer »</div><div class="n" id="n">?</div><div class="many" id="many"></div></div>
+      <div class="timer" aria-hidden="true"><i id="fill"></i></div>
+      <div id="grid"></div>
+      <div class="msg" aria-live="polite"><span id="status"></span><span id="go"></span></div>
+
+      <ul class="rules">
+        <li><b>Bonne case :</b> 10 points, plus jusqu’à 10 points de bonus si tu réponds vite et du premier coup.</li>
+        <li><b>Mauvaise case :</b> −10 points (et plus de bonus pour ce résultat).</li>
+        <li><b>Temps écoulé :</b> 0 point, la bonne case s’affiche en orange.</li>
+      </ul>
+    </div>
+
+    <a class="back" href="index.html">← Retour au Labo</a>
+  </section>
+
+  <footer>
+    Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  </footer>
+
+<script>
+(function(){
+  var T={f:12000,n:8000,e:5000},NAMES={f:'Facile',n:'Normal',e:'Expert'};
+  var gridEl=document.getElementById('grid'),scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+  var progEl=document.getElementById('prog'),nEl=document.getElementById('n'),qEl=document.getElementById('q'),manyEl=document.getElementById('many');
+  var fillEl=document.getElementById('fill'),statusEl=document.getElementById('status'),goEl=document.getElementById('go');
+  var diffSel=document.getElementById('diff'),startBtn=document.getElementById('start');
+  var rows,cols,btns=[],filled,state='idle',score,ok,err,miss,target,valid,tries,t0,raf,locked,gameStart,diff;
+
+  function getBest(){try{return localStorage.getItem('tablesenvers-best-'+diffSel.value);}catch(e){return null;}}
+  function setBest(v){try{localStorage.setItem('tablesenvers-best-'+diffSel.value,v);}catch(e){}}
+  function showBest(){var b=getBest();bestEl.textContent=b?b:'–';}
+
+  function axis(){
+    if(diffSel.value==='f')return [2,3,4,5,6];
+    var a=[2,3,4,5,6,7,8,9,10];
+    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}
+    return a.slice(0,5).sort(function(x,y){return x-y;});
+  }
+
+  function build(){
+    rows=axis();cols=axis();btns=[];filled=[];
+    gridEl.innerHTML='';
+    var c=document.createElement('div');c.className='h corner';c.textContent='×';gridEl.appendChild(c);
+    cols.forEach(function(v){var h=document.createElement('div');h.className='h';h.textContent=v;gridEl.appendChild(h);});
+    rows.forEach(function(rv,r){
+      var h=document.createElement('div');h.className='h';h.textContent=rv;gridEl.appendChild(h);
+      cols.forEach(function(cv,k){
+        var b=document.createElement('button'),i=r*5+k;
+        b.type='button';b.className='cell';b.disabled=true;
+        b.setAttribute('aria-label','Ligne '+rv+', colonne '+cv);
+        b.addEventListener('click',function(){click(i);});
+        gridEl.appendChild(b);btns.push(b);filled.push(false);
+      });
+    });
+  }
+
+  function start(){
+    cancelAnimationFrame(raf);
+    build();
+    score=0;ok=0;err=0;miss=0;state='play';locked=true;gameStart=performance.now();
+    startBtn.textContent='Nouvelle partie';goEl.innerHTML='';statusEl.textContent='';
+    qEl.textContent='Où va ce résultat ?';
+    btns.forEach(function(b){b.disabled=false;});
+    showBest();update();nextTurn();
+  }
+
+  function update(){
+    scoreEl.textContent=score;
+    var done=filled.filter(Boolean).length;
+    progEl.textContent=Math.min(done+(state==='play'?1:0),25)+' / 25';
+  }
+
+  function nextTurn(){
+    var empty=[];filled.forEach(function(f,i){if(!f)empty.push(i);});
+    if(!empty.length){finish();return;}
+    var pick=empty[Math.floor(Math.random()*empty.length)];
+    target=rows[Math.floor(pick/5)]*cols[pick%5];
+    valid=empty.filter(function(i){return rows[Math.floor(i/5)]*cols[i%5]===target;});
+    nEl.textContent=target;
+    manyEl.textContent=valid.length>1?valid.length+' emplacements possibles':'';
+    tries=0;locked=false;t0=performance.now();update();loop();
+  }
+
+  function loop(){
+    var left=1-(performance.now()-t0)/T[diffSel.value];
+    if(left<=0){fillEl.style.width='0%';timeout();return;}
+    fillEl.style.width=(left*100)+'%';
+    fillEl.style.background=left>.5?'#3aa655':left>.25?'#f39c12':'#e4572e';
+    raf=requestAnimationFrame(loop);
+  }
+
+  function fill(i,cls){btns[i].textContent=rows[Math.floor(i/5)]*cols[i%5];btns[i].className='cell '+cls;btns[i].disabled=true;filled[i]=true;}
+
+  function click(i){
+    if(state!=='play'||locked||filled[i])return;
+    if(rows[Math.floor(i/5)]*cols[i%5]===target){
+      cancelAnimationFrame(raf);locked=true;
+      var left=Math.max(0,1-(performance.now()-t0)/T[diffSel.value]);
+      var bonus=tries===0?Math.round(10*left):0,pts=10+bonus;
+      score+=pts;ok++;fill(i,'ok');
+      statusEl.textContent='+'+pts+' points'+(bonus?' (dont '+bonus+' de bonus)':'');
+      update();setTimeout(nextTurn,350);
+    }else{
+      tries++;err++;score=Math.max(0,score-10);
+      var b=btns[i];b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');
+      setTimeout(function(){if(!filled[i])b.classList.remove('bad');},300);
+      statusEl.textContent='−10 points : ce n’est pas la bonne case.';
+      update();
+    }
+  }
+
+  function timeout(){
+    locked=true;miss++;
+    fill(valid[0],'miss');
+    statusEl.textContent='Temps écoulé ! La bonne case est en orange.';
+    update();setTimeout(nextTurn,1100);
+  }
+
+  function finish(){
+    state='end';cancelAnimationFrame(raf);
+    var sec=Math.round((performance.now()-gameStart)/1000),r=score/500;
+    var rec=false,b=parseInt(getBest(),10);
+    if(!b||score>b){setBest(score);rec=true;showBest();}
+    var medal=r>=.8?'Champion des tables !':r>=.55?'Très bien !':r>=.3?'Bien joué, continue !':'Entraîne-toi encore, tu vas y arriver !';
+    qEl.textContent='Partie terminée';nEl.textContent=score;manyEl.textContent='points';
+    fillEl.style.width='0%';
+    statusEl.textContent=medal+(rec?' Nouveau record !':'')+' '+ok+' bonnes réponses, '+err+' erreur'+(err>1?'s':'')+', '+miss+' temps écoulé, en '+Math.floor(sec/60)+' min '+(sec%60)+' s.';
+    goEl.innerHTML='<button class="btn" type="button">Rejouer</button>';
+    goEl.firstChild.addEventListener('click',start);
+    update();
+  }
+
+  startBtn.addEventListener('click',start);
+  diffSel.addEventListener('change',function(){
+    cancelAnimationFrame(raf);state='idle';build();score=0;
+    nEl.textContent='?';qEl.textContent='Appuie sur « Commencer »';manyEl.textContent='';
+    fillEl.style.width='100%';fillEl.style.background='#3aa655';
+    statusEl.textContent='';goEl.innerHTML='';startBtn.textContent='Commencer';
+    showBest();update();
+  });
+  build();showBest();update();
+})();
+</script>
+</body>
+</html>

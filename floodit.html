@@ -22,7 +22,7 @@
   select{border:1px solid #c9cfe3;background:#f0f0f5;color:#003366;font-weight:600}
   .btn{border:0;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
   .btn:hover{filter:brightness(1.15)}
-  canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#eef0fb}
+  canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#eef0fb;cursor:pointer}
   .pal{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin-top:1rem}
   .pal button{aspect-ratio:1;border:3px solid transparent;border-radius:12px;cursor:pointer;color:white;font-size:1.3rem;text-shadow:0 1px 2px rgba(0,0,0,.45);display:grid;place-items:center;padding:0;box-shadow:0 3px 8px rgba(0,0,0,.15);transition:transform .2s}
   .pal button:hover:not(:disabled){transform:scale(1.07)}
@@ -158,6 +158,12 @@
     }
   }
 
+  cv.addEventListener('click',function(e){
+    var r=cv.getBoundingClientRect();
+    var x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*n);
+    if(x<0||y<0||x>=n||y>=n)return;
+    play(grid[y*n+x]);
+  });
   document.getElementById('new').addEventListener('click',start);
   sizeSel.addEventListener('change',start);
   function updatePal(){btns.forEach(function(b,i){b.textContent=symBox.checked?SYMS[i]:'';});}

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multimatch – Labo Lebas</title>
+<link rel="icon" href="logos/favicon.png" type="image/png">
+<style>
+  body{margin:0;font-family:sans-serif;background:#f4f4f9;color:#333}
+  a.header-link{color:inherit;text-decoration:none}
+  header{background:linear-gradient(135deg,#003366,#0055aa);color:white;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;gap:1rem}
+  header img.logo{height:60px}
+  header h1{margin:0;font-size:2.5rem}
+  section{padding:2rem;max-width:560px;margin:auto}
+  .intro{margin:0 0 1.2rem;font-size:1.05rem;line-height:1.5}
+  .card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);padding:1rem}
+  .bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+  .score{font-size:.95rem;color:#555}
+  .score b{font-size:1.3rem;color:#003366;font-variant-numeric:tabular-nums}
+  .opts{display:flex;gap:.5rem;flex-wrap:wrap}
+  select{font:inherit;font-size:.95rem;border:1px solid #c9cfe3;background:#f0f0f5;color:#003366;font-weight:600;border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+  .btn{font:inherit;font-size:.95rem;border:0;border-radius:8px;padding:.45rem .9rem;cursor:pointer;color:white;font-weight:600;background:linear-gradient(135deg,#003366,#0055aa)}
+  .btn:hover{filter:brightness(1.15)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  button:focus-visible,select:focus-visible{outline:3px solid #003366;outline-offset:2px}
+  .target{text-align:center;margin:.4rem 0 .6rem;min-height:5.6rem}
+  .target .q{font-size:.95rem;color:#555}
+  .target .n{font-size:3.4rem;font-weight:800;color:#003366;line-height:1.1;font-variant-numeric:tabular-nums}
+  .timer{height:12px;background:#eef0fb;border-radius:6px;overflow:hidden;margin-bottom:1rem}
+  .timer i{display:block;height:100%;width:100%;background:#3aa655}
+  .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .opt{min-height:58px;border:3px solid transparent;border-radius:10px;background:#eef0fb;color:#003366;font:700 1.05rem sans-serif;cursor:pointer;padding:.3rem;transition:background .15s}
+  .opt:hover:not(:disabled){background:#dce3f9}
+  .opt:disabled{cursor:default}
+  .opt.sel{background:#0055aa;color:#fff}
+  .opt.good{background:#3aa655;color:#fff}
+  .opt.bad{background:#e4572e;color:#fff}
+  .opt.missed{background:#f39c12;color:#fff}
+  .validate{display:block;width:100%;margin-top:.8rem;padding:.7rem;font-size:1.05rem}
+  .msg{min-height:3.6em;margin-top:1rem;line-height:1.45;font-weight:600;color:#003366}
+  .rules{margin:.8rem 0 0;padding-left:1.1rem;color:#555;font-size:.9rem;line-height:1.5}
+  .back{display:inline-block;margin-top:1.2rem;color:#003366;font-weight:600;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  footer{background:#003366;color:white;text-align:center;padding:1rem;margin-top:3rem}
+</style>
+</head>
+<body>
+  <a href="index.html" class="header-link">
+    <header>
+      <img src="logos/mascotte-labolebas.png" alt="Logo Labo Lebas" class="logo">
+      <h1>Multimatch</h1>
+    </header>
+  </a>
+
+  <section>
+    <p class="intro">Un nombre apparaît : coche <b>tous</b> les nombres dont il est un multiple (2, 3, 5, 9, 10), ou « Aucun » s’il n’est dans aucune de ces tables. Puis valide, avant la fin du temps !</p>
+
+    <div class="card">
+      <div class="bar">
+        <div class="score">Score : <b id="score">0</b> / 400 &nbsp;·&nbsp; Record : <b id="best">–</b> &nbsp;·&nbsp; <span id="prog">0 / 20</span></div>
+        <div class="opts">
+          <select id="diff" aria-label="Difficulté">
+            <option value="f">Facile (nombres jusqu’à 60, 12 s)</option>
+            <option value="n" selected>Normal (jusqu’à 150, 10 s)</option>
+            <option value="e">Expert (jusqu’à 500, 8 s)</option>
+          </select>
+          <button class="btn" id="start" type="button">Commencer</button>
+        </div>
+      </div>
+
+      <div class="target" aria-live="polite"><div class="q" id="q">Appuie sur « Commencer »</div><div class="n" id="n">?</div></div>
+      <div class="timer" aria-hidden="true"><i id="fill"></i></div>
+
+      <div class="choices" id="choices" role="group" aria-label="Multiples possibles"></div>
+      <button class="btn validate" id="validate" type="button" disabled>Valider</button>
+      <div class="msg" id="status" aria-live="polite"></div>
+
+      <ul class="rules">
+        <li><b>Réponse exacte :</b> 10 points, plus jusqu’à 10 points de bonus si tu es rapide.</li>
+        <li><b>Réponse fausse :</b> −10 points, et la correction s’affiche.</li>
+        <li><b>Temps écoulé :</b> 0 point, et la correction s’affiche.</li>
+      </ul>
+      <p class="rules" style="list-style:none;padding:0">Clavier : touches 2, 3, 5, 9, 0 (pour 10), A (aucun) et Entrée pour valider.</p>
+    </div>
+
+    <a class="back" href="index.html">← Retour au Labo</a>
+  </section>
+
+  <footer>
+    Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  </footer>
+
+<script>
+(function(){
+  var CFG={f:{t:12000,max:60},n:{t:10000,max:150},e:{t:8000,max:500}};
+  var MULT=[2,3,5,9,10],ROUNDS=20;
+  var scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),progEl=document.getElementById('prog');
+  var nEl=document.getElementById('n'),qEl=document.getElementById('q'),fillEl=document.getElementById('fill');
+  var statusEl=document.getElementById('status'),choicesEl=document.getElementById('choices');
+  var diffSel=document.getElementById('diff'),startBtn=document.getElementById('start'),valBtn=document.getElementById('validate');
+  var optBtns={},sel,state='idle',mode='answer',score,ok,err,miss,turn,num,t0,raf,gameStart,last;
+
+  function getBest(){try{return localStorage.getItem('multimatch-best-'+diffSel.value);}catch(e){return null;}}
+  function setBest(v){try{localStorage.setItem('multimatch-best-'+diffSel.value,v);}catch(e){}}
+  function showBest(){var b=getBest();bestEl.textContent=b?b:'–';}
+
+  MULT.concat(['none']).forEach(function(m){
+    var b=document.createElement('button');
+    b.type='button';b.className='opt';b.disabled=true;
+    b.textContent=m==='none'?'Aucun':'Multiple de '+m;
+    b.addEventListener('click',function(){toggle(m);});
+    choicesEl.appendChild(b);optBtns[m]=b;
+  });
+
+  function toggle(m){
+    if(state!=='play'||mode!=='answer')return;
+    if(m==='none'){var was=sel.none;clear();sel.none=!was;}
+    else{sel.none=false;sel[m]=!sel[m];}
+    paint();
+  }
+  function clear(){sel={none:false};MULT.forEach(function(m){sel[m]=false;});}
+  function paint(){
+    Object.keys(optBtns).forEach(function(k){optBtns[k].className='opt'+(sel[k]?' sel':'');});
+  }
+  function anySel(){return sel.none||MULT.some(function(m){return sel[m];});}
+
+  function randNum(){
+    var max=CFG[diffSel.value].max,n,base;
+    do{
+      base=[2,3,5,9,10,0][Math.floor(Math.random()*6)];
+      if(base){var k=Math.floor(Math.random()*(max/base))+1;n=base*k;}
+      else{n=Math.floor(Math.random()*(max-9))+10;}
+    }while(n<10||n>max||n===last);
+    last=n;return n;
+  }
+
+  function start(){
+    cancelAnimationFrame(raf);
+    score=0;ok=0;err=0;miss=0;turn=0;state='play';last=0;gameStart=performance.now();
+    startBtn.textContent='Nouvelle partie';statusEl.textContent='';qEl.textContent='Ce nombre est un multiple de…';
+    Object.keys(optBtns).forEach(function(k){optBtns[k].disabled=false;});
+    showBest();nextTurn();
+  }
+
+  function updateHud(){
+    scoreEl.textContent=score;
+    progEl.textContent=Math.min(turn,ROUNDS)+' / '+ROUNDS;
+  }
+
+  function nextTurn(){
+    if(turn>=ROUNDS){finish();return;}
+    turn++;mode='answer';clear();paint();
+    Object.keys(optBtns).forEach(function(k){optBtns[k].disabled=false;});
+    num=randNum();nEl.textContent=num;
+    valBtn.textContent='Valider';valBtn.disabled=false;statusEl.textContent='';
+    t0=performance.now();updateHud();loop();
+  }
+
+  function loop(){
+    var left=1-(performance.now()-t0)/CFG[diffSel.value].t;
+    if(left<=0){fillEl.style.width='0%';reveal(true);return;}
+    fillEl.style.width=(left*100)+'%';
+    fillEl.style.background=left>.5?'#3aa655':left>.25?'#f39c12':'#e4572e';
+    raf=requestAnimationFrame(loop);
+  }
+
+  function truth(){return MULT.filter(function(m){return num%m===0;});}
+
+  function explain(C){
+    var digits=String(num).split('').map(Number),sum=digits.reduce(function(a,b){return a+b;},0);
+    var list=C.length?'multiple de '+C.slice(0,-1).join(', ')+(C.length>1?' et ':'')+C[C.length-1]:'dans aucune de ces tables';
+    return num+' est '+list+' (il finit par '+digits[digits.length-1]+' ; somme des chiffres : '+digits.join(' + ')+' = '+sum+').';
+  }
+
+  function submit(){
+    if(state!=='play'||(mode!=='answer'&&mode!=='review'))return;
+    if(mode==='review'){nextTurn();return;}
+    if(!anySel()){statusEl.textContent='Choisis au moins une réponse, ou « Aucun ».';return;}
+    reveal(false);
+  }
+
+  function reveal(timeUp){
+    cancelAnimationFrame(raf);
+    var left=Math.max(0,1-(performance.now()-t0)/CFG[diffSel.value].t),C=truth(),good=false,msg;
+    if(!timeUp){
+      good=MULT.every(function(m){return !!sel[m]===(C.indexOf(m)>-1);})&&(C.length>0||sel.none)&&!(C.length>0&&sel.none);
+    }
+    MULT.forEach(function(m){
+      var inC=C.indexOf(m)>-1,inP=!timeUp&&sel[m];
+      optBtns[m].className='opt'+(inC&&inP?' good':inP?' bad':inC?' missed':'');
+    });
+    var noneRight=C.length===0;
+    optBtns.none.className='opt'+(noneRight&&!timeUp&&sel.none?' good':(!timeUp&&sel.none?' bad':noneRight?' missed':''));
+    Object.keys(optBtns).forEach(function(k){optBtns[k].disabled=true;});
+    if(good){
+      var bonus=Math.round(10*left),pts=10+bonus;score+=pts;ok++;
+      statusEl.textContent='Bravo ! +'+pts+' points (dont '+bonus+' de bonus).';
+      updateHud();mode='wait';valBtn.disabled=true;
+      setTimeout(function(){if(state==='play')nextTurn();},600);
+    }else{
+      if(timeUp){miss++;msg='Temps écoulé ! 0 point. ';}
+      else{err++;score=Math.max(0,score-10);msg='Pas tout à fait : −10 points. ';}
+      statusEl.textContent=msg+explain(C);
+      updateHud();mode='review';valBtn.textContent=turn>=ROUNDS?'Voir mon résultat':'Suite';valBtn.disabled=false;
+    }
+  }
+
+  function finish(){
+    state='end';cancelAnimationFrame(raf);
+    var sec=Math.round((performance.now()-gameStart)/1000),r=score/400,rec=false,b=parseInt(getBest(),10);
+    if(!b||score>b){setBest(score);rec=true;showBest();}
+    var medal=r>=.8?'Champion des multiples !':r>=.55?'Très bien !':r>=.3?'Bien joué, continue !':'Entraîne-toi encore, tu vas y arriver !';
+    qEl.textContent='Partie terminée';nEl.textContent=score;fillEl.style.width='0%';
+    statusEl.textContent=medal+(rec?' Nouveau record !':'')+' '+ok+' réponse'+(ok>1?'s':'')+' exacte'+(ok>1?'s':'')+', '+err+' erreur'+(err>1?'s':'')+', '+miss+' temps écoulé, en '+Math.floor(sec/60)+' min '+(sec%60)+' s.';
+    valBtn.textContent='Rejouer';valBtn.disabled=false;mode='end';
+    Object.keys(optBtns).forEach(function(k){optBtns[k].disabled=true;optBtns[k].className='opt';});
+    updateHud();
+  }
+
+  valBtn.addEventListener('click',function(){if(mode==='end'){start();}else submit();});
+  startBtn.addEventListener('click',start);
+  diffSel.addEventListener('change',function(){
+    cancelAnimationFrame(raf);state='idle';mode='answer';clear();paint();
+    Object.keys(optBtns).forEach(function(k){optBtns[k].disabled=true;});
+    nEl.textContent='?';qEl.textContent='Appuie sur « Commencer »';statusEl.textContent='';
+    fillEl.style.width='100%';fillEl.style.background='#3aa655';valBtn.textContent='Valider';valBtn.disabled=true;
+    startBtn.textContent='Commencer';score=0;turn=0;showBest();updateHud();
+  });
+
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target===diffSel)return;
+    if(e.key==='Enter'){if(state==='play'||mode==='end'){e.preventDefault();if(mode==='end')start();else submit();}return;}
+    if(state!=='play'||mode!=='answer')return;
+    var k=e.key.toLowerCase();
+    if(k==='2'||k==='3'||k==='5'||k==='9')toggle(+k);
+    else if(k==='0')toggle(10);
+    else if(k==='a'||k==='n')toggle('none');
+  });
+
+  clear();paint();showBest();updateHud();
+})();
+</script>
+</body>
+</html>
