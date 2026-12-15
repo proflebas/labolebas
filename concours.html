@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concours – Labo Lebas</title>
+<link rel="icon" href="logos/favicon.png" type="image/png">
+<style>
+  [hidden]{display:none!important}
+  body{margin:0;font-family:sans-serif;background:#f4f4f9;color:#333}
+  a.header-link{color:inherit;text-decoration:none}
+  header{background:linear-gradient(135deg,#003366,#0055aa);color:white;padding:2rem 1rem;display:flex;align-items:center;justify-content:center;gap:1rem}
+  header img.logo{height:60px}
+  header h1{margin:0;font-size:2.5rem}
+  section{padding:2rem;max-width:1100px;margin:auto}
+  .card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);padding:1rem}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #003366;outline-offset:2px}
+
+  .titlebar{display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem}
+  .titlebar svg{flex:none;color:#9aa6c7}
+  .ttl{flex:1;min-width:0;font:800 1.9rem sans-serif;color:#003366;border:2px solid transparent;border-radius:8px;padding:.2rem .4rem;background:transparent}
+  .ttl:hover{background:#f0f0f5}
+  .gear{flex:none;display:flex;align-items:center;gap:.35rem;font:600 .85rem sans-serif;color:#6b7694;background:transparent;border:1px solid #dfe3f2;border-radius:8px;padding:.35rem .6rem;cursor:pointer}
+  .gear:hover{background:#f0f0f5;color:#003366}
+  .gear[aria-expanded="true"]{background:#eef0fb;color:#003366}
+
+  .panel{display:flex;flex-wrap:wrap;gap:.7rem 1.4rem;align-items:center;background:#f4f5fb;border-radius:10px;padding:.7rem .9rem;margin-bottom:.8rem}
+  .stepper{display:flex;align-items:center;gap:.5rem;font-weight:600;color:#003366;font-size:.95rem}
+  .stepper b{min-width:1.6em;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
+  .stepper button{width:30px;height:30px;border:0;border-radius:50%;background:linear-gradient(135deg,#003366,#0055aa);color:#fff;font-size:1.2rem;font-weight:700;cursor:pointer;line-height:1;padding:0}
+  .stepper button:hover{filter:brightness(1.2)}
+  .stepper button:disabled{opacity:.35;cursor:not-allowed}
+  .opt{display:flex;align-items:center;gap:.5rem;font-weight:600;color:#003366;font-size:.95rem}
+  .opt select,.opt input,input.opt{font:inherit;font-size:.9rem;border:1px solid #c9cfe3;background:#fff;color:#003366;font-weight:600;border-radius:8px;padding:.3rem .5rem}
+  .opt select{cursor:pointer}
+  #custom{width:9rem}
+  #custom[aria-invalid="true"]{border-color:#c0392b;background:#fdecea}
+  .spacer{flex:1}
+  .btn{font:inherit;font-size:.9rem;border:0;border-radius:8px;padding:.4rem .8rem;cursor:pointer;color:white;font-weight:600;background:linear-gradient(135deg,#a93226,#c0392b)}
+  .btn:hover{filter:brightness(1.15)}
+
+  .leadbar{display:flex;align-items:stretch;gap:.6rem;margin-bottom:.6rem}
+  .lead{flex:1;display:flex;align-items:center;gap:.7rem;border-radius:10px;padding:.8rem 1.1rem;font-weight:700;font-size:1.15rem;color:#003366;background:#eef0fb}
+  .lead.on{background:linear-gradient(135deg,#f3b700,#ffca28)}
+  .lead svg{flex:none}
+  .chip{flex:none;font:600 .85rem sans-serif;color:#6b7694;background:transparent;border:1px solid #dfe3f2;border-radius:10px;padding:0 .8rem;cursor:pointer}
+  .chip:hover{background:#f0f0f5;color:#003366}
+  .chip[aria-pressed="true"]{background:#003366;border-color:#003366;color:#fff}
+
+  .wrap{overflow-x:auto}
+  table{border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed}
+  th,td{padding:0}
+  th input{width:100%;min-width:0;box-sizing:border-box;text-align:center;font:700 1.05rem sans-serif;color:inherit;border:2px solid transparent;border-radius:6px;background:transparent;padding:.35rem .2rem}
+  th.corner{font-size:.9rem;color:#fff;background:linear-gradient(135deg,#003366,#0055aa);border-radius:8px;padding:.5rem .3rem}
+  th.h{background:linear-gradient(135deg,#003366,#0055aa);color:#fff;border-radius:8px;padding:.35rem .3rem}
+  th.h.top{background:linear-gradient(135deg,#f3b700,#ffca28);color:#003366}
+  th.h input:hover{background:rgba(255,255,255,.18)}
+  th.h.top input:hover{background:rgba(255,255,255,.5)}
+  th label{display:flex;align-items:center;gap:.3rem}
+  .dot{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  th.rowh{background:#eef0fb;color:#003366;border-radius:8px;position:sticky;left:0;z-index:1;padding:.2rem .3rem}
+  table.dense th .dot{display:none}
+  table.dense th input{font-size:.95rem}
+  th.rowh input:hover{background:rgba(255,255,255,.8)}
+  th.rowh.ex input{font-size:1.15rem}
+  th.rowh.team input{text-align:left}
+  th.rowh.team.top{background:linear-gradient(135deg,#f3b700,#ffca28)}
+  th.totl{background:#e3e8fb;color:#003366;font-size:1rem;font-weight:800;border-radius:8px;text-align:center;position:sticky;left:0;z-index:1}
+  td.tot{background:#e3e8fb;border-radius:8px;text-align:center;padding:.4rem .2rem}
+  td.tot.top{background:#fff3c4}
+  td.tot b{display:block;font-size:1.9rem;color:#003366;font-variant-numeric:tabular-nums;line-height:1.15}
+  td.tot.top b{color:#7a5a00}
+  td.tot small{color:#555;font-size:.8rem}
+  table.m-tr td.tot b{font-size:1.6rem}
+  td.c{background:#f7f8fd;border-radius:8px}
+  td.c.top{background:#fff3c4}
+  .cell{display:block;width:100%;height:50px;border:0;border-radius:8px;background:#e6e9f7;color:#003366;font:700 1.35rem sans-serif;cursor:pointer;padding:0}
+  .cell:hover{filter:brightness(1.08)}
+  .rc{display:flex;align-items:center;height:50px;border-radius:8px;background:#e6e9f7;color:#003366;overflow:hidden}
+  .raw{flex:1;min-width:0;height:100%;box-sizing:border-box;border:2px solid transparent;border-radius:8px;background:transparent;color:inherit;text-align:center;font:700 1.15rem sans-serif;padding:0 .2rem}
+  .pts{flex:none;min-width:1.5rem;text-align:center;font:700 .8rem sans-serif;background:rgba(255,255,255,.92);color:#003366;border-radius:999px;padding:.12rem .35rem;margin-right:.3rem}
+  .pts:empty{display:none}
+  .crown{vertical-align:middle}
+  .pop{position:absolute;z-index:50;display:flex;flex-wrap:wrap;gap:.4rem;max-width:290px;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);padding:.5rem}
+  .pop button{min-width:52px;height:48px;border:0;border-radius:8px;font:700 1.25rem sans-serif;cursor:pointer}
+  .pop button.clr{background:#eef0fb;color:#003366;font-size:.9rem;font-weight:600;padding:0 .8rem}
+  .help{margin:.9rem 0 0;color:#555;font-size:.92rem;line-height:1.55}
+  .help kbd{background:#eef0fb;border-radius:4px;padding:1px 6px;font:600 .9em sans-serif;color:#003366}
+  .back{display:inline-block;margin-top:1.2rem;color:#003366;font-weight:600;text-decoration:none}
+  .back:hover{text-decoration:underline}
+  footer{background:#003366;color:white;text-align:center;padding:1rem;margin-top:3rem}
+  @media (max-width:560px){
+    section{padding:1rem}
+    .ttl{font-size:1.5rem}
+    .gear span{display:none}
+    .leadbar{flex-direction:column}
+    .chip{padding:.45rem .8rem}
+    th input{font-size:.9rem}
+    th .dot{display:none}
+    td.tot b{font-size:1.6rem}
+    th.corner{font-size:.78rem}
+    th.rowh,th.totl{box-shadow:6px 0 6px -5px rgba(0,0,0,.2)}
+  }
+</style>
+</head>
+<body>
+  <a href="index.html" class="header-link">
+    <header>
+      <img src="logos/mascotte-labolebas.png" alt="Logo Labo Lebas" class="logo">
+      <h1>Concours</h1>
+    </header>
+  </a>
+
+  <section>
+    <div class="card">
+      <div class="titlebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <input class="ttl" id="title" value="Concours de révision" maxlength="60" aria-label="Titre du concours (cliquer pour le modifier)" title="Cliquer pour modifier le titre">
+        <button class="gear" id="gear" type="button" aria-expanded="false" aria-controls="panel" title="Réglages du tableau">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span>Réglages</span>
+        </button>
+      </div>
+
+      <div class="panel" id="panel" hidden>
+        <div class="stepper" role="group" aria-label="Nombre d’équipes">
+          Équipes
+          <button type="button" id="tm" aria-label="Une équipe de moins">−</button>
+          <b id="nt">4</b>
+          <button type="button" id="tp" aria-label="Une équipe de plus">+</button>
+        </div>
+        <div class="stepper" role="group" aria-label="Nombre de lignes du concours">
+          <span id="exLbl">Exercices</span>
+          <button type="button" id="em" aria-label="Un de moins">−</button>
+          <b id="ne">7</b>
+          <button type="button" id="ep" aria-label="Un de plus">+</button>
+        </div>
+        <label class="opt">Saisie
+          <select id="entry">
+            <option value="points">Points donnés directement</option>
+            <option value="scores">Scores classés automatiquement</option>
+          </select>
+        </label>
+        <label class="opt" id="betterWrap" hidden>Meilleur score
+          <select id="better">
+            <option value="high">Le plus élevé</option>
+            <option value="low">Le plus bas (temps…)</option>
+          </select>
+        </label>
+        <label class="opt">Barème
+          <select id="preset">
+            <option value="5 3 0">5 · 3 · 0</option>
+            <option value="5 3 2 1 0">5 · 3 · 2 · 1 · 0</option>
+            <option value="3 2 1 0">3 · 2 · 1 · 0</option>
+            <option value="custom">Personnalisé…</option>
+          </select>
+        </label>
+        <input id="custom" class="opt" type="text" placeholder="ex. 10 7 5 3 1 0" aria-label="Barème personnalisé, valeurs séparées par des espaces" hidden>
+        <label class="opt">Disposition
+          <select id="layout">
+            <option value="auto">Automatique</option>
+            <option value="tc">Équipes en colonnes</option>
+            <option value="tr">Équipes en lignes</option>
+          </select>
+        </label>
+        <span class="spacer"></span>
+        <button class="btn" id="reset" type="button">Effacer les scores</button>
+      </div>
+
+      <div class="leadbar">
+        <div class="lead" id="lead" aria-live="polite"></div>
+        <button class="chip" id="sort" type="button" aria-pressed="false">Classer par score</button>
+      </div>
+
+      <div class="wrap">
+        <table id="tbl">
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <p class="help" id="help"></p>
+    </div>
+    <a class="back" href="index.html">← Retour au Labo</a>
+  </section>
+
+  <footer>
+    Site réalisé par J. Lebas – Collège Alphonse Daudet d’Istres
+  </footer>
+
+<script>
+(function(){
+  var COLORS=['#e4572e','#2e86de','#3aa655','#8e5bd0','#f3b700','#ff8fb1','#00897b','#6d4c41','#e64a19','#1565c0','#689f38','#c2185b'];
+  var MAXT=12,MAXE=30,KEY='concours-v1',DEFTITLE='Concours de révision';
+  var PRESETS={'5 3 0':[5,3,0],'5 3 2 1 0':[5,3,2,1,0],'3 2 1 0':[3,2,1,0]};
+  var SHADES=['#f3b700','#f5a300','#ef8a17','#e67e22'];
+  var S={title:DEFTITLE,nt:4,ne:7,names:[],exNames:[],cells:{},raw:{},sort:false,layout:'auto',entry:'points',better:'high',bareme:[5,3,0],customBar:false};
+  var $=function(id){return document.getElementById(id);};
+  var tbl=$('tbl'),thead=$('thead'),tbody=$('tbody'),leadEl=$('lead'),titleEl=$('title'),panel=$('panel'),gear=$('gear');
+  var sortBtn=$('sort'),layoutSel=$('layout'),resetBtn=$('reset'),entrySel=$('entry'),betterSel=$('better'),presetSel=$('preset'),customIn=$('custom'),helpEl=$('help'),resetTimer;
+  var P=[],pop=null;
+
+  function clamp(v,a,b,def){v=parseInt(v,10);return isNaN(v)?def:Math.max(a,Math.min(b,v));}
+  function strs(a,n){return Array.isArray(a)?a.slice(0,n).map(function(x){return typeof x==='string'?x:undefined;}):[];}
+  function fmt(v){return String(v).replace('.',',');}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+  function parseScore(s){
+    if(s===undefined||s===null||s==='')return null;
+    var n=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));
+    return isNaN(n)?null:n;
+  }
+  function parseBareme(txt){
+    var toks=String(txt).split(/[\s;\/·]+/).filter(Boolean);
+    if(toks.length<2||toks.length>8)return null;
+    var out=[];
+    for(var i=0;i<toks.length;i++){
+      var n=parseFloat(toks[i].replace(',','.'));
+      if(!isFinite(n)||n<0||n>1000)return null;
+      out.push(n);
+    }
+    out.sort(function(a,b){return b-a;});
+    return out;
+  }
+  function presetKey(b){
+    var s=JSON.stringify(b);
+    for(var k in PRESETS)if(JSON.stringify(PRESETS[k])===s)return k;
+    return null;
+  }
+
+  function load(){
+    try{
+      var d=JSON.parse(localStorage.getItem(KEY)||'null');
+      if(d&&typeof d==='object'){
+        if(typeof d.title==='string')S.title=d.title;
+        S.nt=clamp(d.nt,1,MAXT,4);S.ne=clamp(d.ne,1,MAXE,7);
+        S.names=strs(d.names,MAXT);S.exNames=strs(d.exNames,MAXE);
+        S.cells=d.cells&&typeof d.cells==='object'?d.cells:{};
+        S.raw=d.raw&&typeof d.raw==='object'?d.raw:{};
+        S.sort=!!d.sort;
+        S.layout=(d.layout==='tc'||d.layout==='tr')?d.layout:'auto';
+        S.entry=d.entry==='scores'?'scores':'points';
+        S.better=d.better==='low'?'low':'high';
+        if(Array.isArray(d.bareme)){var b=parseBareme(d.bareme.join(' '));if(b)S.bareme=b;}
+        S.customBar=!!d.customBar;
+      }
+    }catch(e){}
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+  function mode(){
+    if(S.layout==='tc'||S.layout==='tr')return S.layout;
+    return S.nt>S.ne?'tr':'tc';
+  }
+  function name(t){return S.names[t]!==undefined&&S.names[t]!==''?S.names[t]:'Équipe '+(t+1);}
+  function exDefault(e,m){
+    if(S.entry==='scores')return 'Jeu '+(e+1);
+    return m==='tc'?String(e+1):'Ex. '+(e+1);
+  }
+  function exName(e,m){return S.exNames[e]!==undefined&&S.exNames[e]!==''?S.exNames[e]:exDefault(e,m);}
+  function term(){return S.entry==='scores'?'jeu':'exercice';}
+  function cell(t,e){var v=S.cells[t+'_'+e];return v===undefined||v===null?null:v;}
+
+  function compute(){
+    P=[];
+    var t,e;
+    for(t=0;t<S.nt;t++)P.push([]);
+    for(e=0;e<S.ne;e++){
+      if(S.entry==='scores'){
+        var items=[];
+        for(t=0;t<S.nt;t++){
+          P[t][e]=null;
+          var sc=parseScore(S.raw[t+'_'+e]);
+          if(sc!==null)items.push({t:t,s:sc});
+        }
+        var low=S.better==='low';
+        items.forEach(function(a){
+          var pos=items.filter(function(b){return low?b.s<a.s:b.s>a.s;}).length;
+          P[a.t][e]=S.bareme[pos]!==undefined?S.bareme[pos]:0;
+        });
+      }else{
+        for(t=0;t<S.nt;t++)P[t][e]=cell(t,e);
+      }
+    }
+  }
+
+  function stats(){
+    var out=[];
+    for(var t=0;t<S.nt;t++){
+      var sum=0,ok=0;
+      for(var e=0;e<S.ne;e++){
+        var v=P[t][e];
+        if(v===null||v===undefined)continue;
+        sum+=v;
+        if(S.entry==='scores'||v>0)ok++;
+      }
+      out.push({t:t,sum:Math.round(sum*100)/100,ok:ok});
+    }
+    return out;
+  }
+  function maxOf(st){var m=0;st.forEach(function(x){if(x.sum>m)m=x.sum;});return m;}
+
+  function style(v){
+    var b=S.bareme,max=b[0];
+    if(v===0)return {bg:'#546e7a',fg:'#fff'};
+    if(v>=max)return {bg:'#2e7d32',fg:'#fff'};
+    var mids=b.filter(function(x){return x>0&&x<max;}),i=mids.indexOf(v);
+    var k=(i<0||mids.length<2)?0:Math.round(i/(mids.length-1)*(SHADES.length-1));
+    return {bg:SHADES[k],fg:'#003366'};
+  }
+
+  var CROWN='<svg class="crown" width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M2 15 1 5l5 4 5-7 5 7 5-4-1 10z" fill="#f3b700" stroke="#7a5a00" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
+  function banner(st){
+    var max=maxOf(st),leaders=st.filter(function(x){return max>0&&x.sum===max;});
+    if(leaders.length){
+      leadEl.className='lead on';
+      leadEl.innerHTML=CROWN+'<span>'+(leaders.length>1?'Égalité en tête : ':'En tête : ')+leaders.map(function(x){return esc(name(x.t));}).join(', ')+' – '+fmt(max)+' point'+(max>1?'s':'')+'</span>';
+    }else{
+      leadEl.className='lead';
+      leadEl.textContent='Aucun point marqué pour le moment.';
+    }
+  }
+
+  function teamInput(t){
+    return '<span class="dot" style="background:'+COLORS[t%COLORS.length]+'"></span><input class="tn" data-t="'+t+'" value="'+esc(name(t))+'" maxlength="30" aria-label="Nom de l’équipe '+(t+1)+'">';
+  }
+  function exInput(e,m){
+    return '<input class="en" data-e="'+e+'" value="'+esc(exName(e,m))+'" maxlength="24" aria-label="Nom du '+term()+' '+(e+1)+'">';
+  }
+  function totalCell(x,max,st){
+    var top=max>0&&x.sum===max;
+    var rank=max>0?1+st.filter(function(y){return y.sum>x.sum;}).length:0;
+    var rk=rank?(rank===1?'1er':rank+'e')+' · ':'';
+    var info=S.entry==='scores'?x.ok+' jeu'+(x.ok>1?'x':'')+' joué'+(x.ok>1?'s':''):x.ok+' validé'+(x.ok>1?'s':'');
+    return '<td class="tot'+(top?' top':'')+'"><b>'+(top?CROWN+' ':'')+fmt(x.sum)+'</b><small>'+rk+info+'</small></td>';
+  }
+  function scoreCell(t,e,top,m){
+    var lab=esc(name(t))+', '+esc(exName(e,m)),p=P[t][e],st=(p===null||p===undefined)?null:style(p);
+    if(S.entry==='scores'){
+      var raw=S.raw[t+'_'+e];raw=raw===undefined?'':raw;
+      return '<td class="c'+(top?' top':'')+'"><div class="rc"'+(st?' style="background:'+st.bg+';color:'+st.fg+'"':'')+'><input class="raw" type="text" inputmode="decimal" autocomplete="off" data-t="'+t+'" data-e="'+e+'" value="'+esc(raw)+'" aria-label="Score, '+lab+'"><span class="pts" title="Points gagnés">'+(st?'+'+fmt(p):'')+'</span></div></td>';
+    }
+    return '<td class="c'+(top?' top':'')+'"><button type="button" class="cell" data-t="'+t+'" data-e="'+e+'"'+(st?' style="background:'+st.bg+';color:'+st.fg+'"':'')+' aria-label="'+lab+' : '+(st?fmt(p)+' points':'pas encore présenté')+'">'+(st?fmt(p):'')+'</button></td>';
+  }
+
+  function helpHtml(){
+    var b=S.bareme.map(fmt).join(' · '),h;
+    var keys=S.bareme.filter(function(v){return v===Math.floor(v)&&v<10;}).map(function(v){return '<kbd>'+v+'</kbd>';}).join(', ');
+    if(S.entry==='scores'){
+      h='<b>Saisir les scores :</b> tape le score de chaque équipe dans la case du jeu (virgule ou point acceptés) ; <kbd>Entrée</kbd> passe à l’équipe suivante. '+
+        'Les points sont attribués automatiquement d’après le classement ('+(S.better==='low'?'le score le plus bas':'le score le plus élevé')+' en premier) avec le barème <b>'+b+'</b>. '+
+        'En cas d’ex æquo, les équipes concernées reçoivent les mêmes points et la suivante perd autant de places. Une case vide : l’équipe n’est pas encore classée dans ce jeu. ';
+    }else if(S.bareme.length>3){
+      h='<b>Saisir des points :</b> clique sur une case et choisis la valeur du barème <b>'+b+'</b>. Au clavier, sélectionne une case avec les flèches puis tape '+(keys||'un chiffre')+' ; <kbd>Suppr</kbd> la vide. ';
+    }else{
+      h='<b>Saisir des points :</b> clique sur une case pour passer de vide à '+S.bareme.map(function(v){return '<b>'+fmt(v)+'</b>';}).join(', puis ')+', puis vide (Maj + clic pour revenir en arrière). '+
+        'Au clavier, sélectionne une case avec les flèches puis tape '+(keys||'un chiffre')+' ; <kbd>Suppr</kbd> la vide. ';
+    }
+    return h+'Le titre, les noms d’équipes et les noms des lignes se modifient en cliquant dessus. Tout est enregistré automatiquement dans ce navigateur.';
+  }
+
+  function render(fk){
+    closePop();
+    var m=mode(),narrow=window.matchMedia('(max-width:560px)').matches,scores=S.entry==='scores';
+    compute();
+    $('nt').textContent=S.nt;$('ne').textContent=S.ne;
+    $('exLbl').textContent=scores?'Jeux':'Exercices';
+    sortBtn.setAttribute('aria-pressed',S.sort?'true':'false');
+    layoutSel.value=S.layout;entrySel.value=S.entry;betterSel.value=S.better;$('betterWrap').hidden=!scores;
+    var pk=presetKey(S.bareme);
+    presetSel.value=(S.customBar||!pk)?'custom':pk;
+    customIn.hidden=presetSel.value!=='custom';
+    if(!customIn.hidden&&document.activeElement!==customIn){customIn.value=S.bareme.map(fmt).join(' ');customIn.removeAttribute('aria-invalid');}
+    if(document.activeElement!==titleEl)titleEl.value=S.title;
+    $('tm').disabled=S.nt<=1;$('tp').disabled=S.nt>=MAXT;
+    $('em').disabled=S.ne<=1;$('ep').disabled=S.ne>=MAXE;
+    tbl.className='m-'+m+(m==='tc'&&S.nt>=6?' dense':'');
+    helpEl.innerHTML=helpHtml();
+
+    var st=stats(),max=maxOf(st);
+    banner(st);
+    var order=st.slice();
+    if(S.sort)order.sort(function(a,b){return b.sum-a.sum||a.t-b.t;});
+    function top(x){return max>0&&x.sum===max;}
+    var h='',b='',e,corner=scores?'Jeu':'Exercice';
+
+    if(m==='tc'){
+      var fw=narrow?84:120,cw=scores?104:100;
+      tbl.style.minWidth=(fw+order.length*cw+6*(order.length+2))+'px';
+      h='<tr><th class="corner" style="width:'+fw+'px" scope="col">'+corner+'</th>';
+      order.forEach(function(x){h+='<th class="h'+(top(x)?' top':'')+'" scope="col"><label>'+teamInput(x.t)+'</label></th>';});
+      h+='</tr><tr><th class="totl" scope="row">Total</th>';
+      order.forEach(function(x){h+=totalCell(x,max,st);});
+      h+='</tr>';
+      for(e=0;e<S.ne;e++){
+        b+='<tr><th class="rowh ex" scope="row">'+exInput(e,m)+'</th>';
+        order.forEach(function(x){b+=scoreCell(x.t,e,top(x),m);});
+        b+='</tr>';
+      }
+    }else{
+      var fw2=narrow?110:170,tw=narrow?84:96,cw2=scores?104:88;
+      tbl.style.minWidth=(fw2+tw+S.ne*cw2+6*(S.ne+3))+'px';
+      h='<tr><th class="corner" style="width:'+fw2+'px" scope="col">Équipe</th><th class="corner" style="width:'+tw+'px" scope="col">Total</th>';
+      for(e=0;e<S.ne;e++)h+='<th class="h" scope="col">'+exInput(e,m)+'</th>';
+      h+='</tr>';
+      order.forEach(function(x){
+        var tp=top(x);
+        b+='<tr data-t="'+x.t+'"><th class="rowh team'+(tp?' top':'')+'" scope="row"><label>'+teamInput(x.t)+'</label></th>'+totalCell(x,max,st);
+        for(e=0;e<S.ne;e++)b+=scoreCell(x.t,e,tp,m);
+        b+='</tr>';
+      });
+    }
+    thead.innerHTML=h;tbody.innerHTML=b;
+
+    if(fk){
+      var f=tbody.querySelector((fk.raw?'.raw':'.cell')+'[data-t="'+fk.t+'"][data-e="'+fk.e+'"]');
+      if(f){
+        f.focus();
+        if(fk.raw&&fk.caret!==undefined){try{f.setSelectionRange(fk.caret,fk.caret);}catch(x){}}
+      }
+    }
+  }
+
+  function setCell(t,e,v){
+    if(v===null||v===undefined)delete S.cells[t+'_'+e];else S.cells[t+'_'+e]=v;
+    save();render({t:t,e:e});
+  }
+  function cycle(t,e,back){
+    var opts=[null].concat(S.bareme),i=opts.indexOf(cell(t,e));
+    if(i<0)i=0;
+    i=(i+(back?opts.length-1:1))%opts.length;
+    setCell(t,e,opts[i]);
+  }
+
+  function closePop(){if(pop){pop.remove();pop=null;}}
+  function openPop(btn,t,e){
+    closePop();
+    pop=document.createElement('div');
+    pop.className='pop';pop.dataset.k=t+'_'+e;
+    pop.setAttribute('role','group');pop.setAttribute('aria-label','Choisir les points');
+    S.bareme.forEach(function(v){
+      var s=style(v),b=document.createElement('button');
+      b.type='button';b.textContent=fmt(v);b.style.background=s.bg;b.style.color=s.fg;
+      b.addEventListener('click',function(){closePop();setCell(t,e,v);});
+      pop.appendChild(b);
+    });
+    var c=document.createElement('button');
+    c.type='button';c.className='clr';c.textContent='Vider';
+    c.addEventListener('click',function(){closePop();setCell(t,e,null);});
+    pop.appendChild(c);
+    document.body.appendChild(pop);
+    var r=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+    var left=r.left+window.pageXOffset+r.width/2-pw/2;
+    left=Math.max(8,Math.min(left,document.documentElement.clientWidth-pw-8));
+    var topPx=r.bottom+window.pageYOffset+6;
+    if(r.bottom+ph+12>window.innerHeight&&r.top-ph-12>0)topPx=r.top+window.pageYOffset-ph-6;
+    pop.style.left=left+'px';pop.style.top=topPx+'px';
+    pop.firstChild.focus();
+  }
+  document.addEventListener('mousedown',function(ev){
+    if(pop&&!pop.contains(ev.target)&&!(ev.target.closest&&ev.target.closest('.cell')))closePop();
+  });
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='Escape'&&pop){
+      var k=pop.dataset.k.split('_');closePop();
+      var f=tbody.querySelector('.cell[data-t="'+k[0]+'"][data-e="'+k[1]+'"]');
+      if(f)f.focus();
+    }
+  });
+
+  tbody.addEventListener('click',function(ev){
+    var b=ev.target.closest('.cell');
+    if(!b)return;
+    var t=+b.dataset.t,e=+b.dataset.e;
+    if(S.bareme.length>3){
+      if(pop&&pop.dataset.k===t+'_'+e){closePop();return;}
+      openPop(b,t,e);return;
+    }
+    cycle(t,e,ev.shiftKey);
+  });
+  tbl.addEventListener('input',function(ev){
+    var i=ev.target;
+    if(i.classList.contains('tn')){S.names[+i.dataset.t]=i.value;save();banner(stats());}
+    else if(i.classList.contains('en')){S.exNames[+i.dataset.e]=i.value;save();}
+    else if(i.classList.contains('raw')){
+      var t=+i.dataset.t,e=+i.dataset.e;
+      S.raw[t+'_'+e]=i.value;save();
+      render({t:t,e:e,raw:true,caret:i.selectionStart});
+    }
+  });
+  tbl.addEventListener('focusout',function(ev){
+    var i=ev.target;
+    if(i.classList.contains('tn')&&i.value.trim()===''){S.names[+i.dataset.t]=undefined;save();i.value=name(+i.dataset.t);banner(stats());}
+    else if(i.classList.contains('en')&&i.value.trim()===''){S.exNames[+i.dataset.e]=undefined;save();i.value=exName(+i.dataset.e,mode());}
+  });
+  titleEl.addEventListener('input',function(){S.title=titleEl.value;save();});
+  titleEl.addEventListener('blur',function(){if(titleEl.value.trim()===''){S.title=DEFTITLE;titleEl.value=DEFTITLE;save();}});
+
+  function gridMove(el,sel,k){
+    var row=el.closest('tr'),cells=Array.prototype.slice.call(row.querySelectorAll(sel)),ci=cells.indexOf(el),target=null;
+    if(k==='ArrowRight')target=cells[ci+1];
+    else if(k==='ArrowLeft')target=cells[ci-1];
+    else if(k==='ArrowDown'||k==='ArrowUp'){
+      var r2=k==='ArrowDown'?row.nextElementSibling:row.previousElementSibling;
+      if(r2)target=r2.querySelectorAll(sel)[ci];
+    }else return false;
+    if(target)target.focus();
+    return true;
+  }
+  tbody.addEventListener('keydown',function(ev){
+    if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    var k=ev.key,raw=ev.target.closest&&ev.target.closest('.raw');
+    if(raw){
+      if(k==='ArrowDown'||k==='ArrowUp'){ev.preventDefault();gridMove(raw,'.raw',k);}
+      else if(k==='Enter'){
+        ev.preventDefault();
+        var same=Array.prototype.slice.call(tbody.querySelectorAll('.raw[data-e="'+raw.dataset.e+'"]')),i=same.indexOf(raw);
+        if(same[i+1]){same[i+1].focus();same[i+1].select();}
+      }
+      return;
+    }
+    var b=ev.target.closest&&ev.target.closest('.cell');
+    if(!b)return;
+    var t=+b.dataset.t,e=+b.dataset.e;
+    if(k.length===1&&/\d/.test(k)){
+      var n=Number(k);
+      if(S.bareme.indexOf(n)>-1){ev.preventDefault();setCell(t,e,n);}
+      return;
+    }
+    if(k==='Backspace'||k==='Delete'){ev.preventDefault();setCell(t,e,null);return;}
+    if(gridMove(b,'.cell',k))ev.preventDefault();
+  });
+
+  gear.addEventListener('click',function(){
+    var open=panel.hidden;
+    panel.hidden=!open;gear.setAttribute('aria-expanded',open?'true':'false');
+  });
+  $('tm').addEventListener('click',function(){S.nt=Math.max(1,S.nt-1);save();render();});
+  $('tp').addEventListener('click',function(){S.nt=Math.min(MAXT,S.nt+1);save();render();});
+  $('em').addEventListener('click',function(){S.ne=Math.max(1,S.ne-1);save();render();});
+  $('ep').addEventListener('click',function(){S.ne=Math.min(MAXE,S.ne+1);save();render();});
+  layoutSel.addEventListener('change',function(){S.layout=layoutSel.value;save();render();});
+  entrySel.addEventListener('change',function(){S.entry=entrySel.value;save();render();});
+  betterSel.addEventListener('change',function(){S.better=betterSel.value;save();render();});
+  presetSel.addEventListener('change',function(){
+    if(presetSel.value==='custom')S.customBar=true;
+    else{S.customBar=false;S.bareme=PRESETS[presetSel.value].slice();}
+    save();render();
+  });
+  function applyCustom(){
+    var b=parseBareme(customIn.value);
+    if(!b){customIn.setAttribute('aria-invalid','true');return;}
+    customIn.removeAttribute('aria-invalid');
+    S.bareme=b;S.customBar=true;save();render();
+  }
+  customIn.addEventListener('change',applyCustom);
+  customIn.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();applyCustom();}});
+  sortBtn.addEventListener('click',function(){S.sort=!S.sort;save();render();});
+
+  function resetLabel(){resetBtn.textContent='Effacer les scores';}
+  resetBtn.addEventListener('click',function(){
+    if(resetBtn.dataset.armed==='1'){
+      clearTimeout(resetTimer);resetBtn.dataset.armed='0';S.cells={};S.raw={};save();resetLabel();render();return;
+    }
+    resetBtn.dataset.armed='1';resetBtn.textContent='Confirmer l’effacement ?';
+    resetTimer=setTimeout(function(){resetBtn.dataset.armed='0';resetLabel();},4000);
+  });
+
+  var mq=window.matchMedia('(max-width:560px)');
+  if(mq.addEventListener)mq.addEventListener('change',function(){render();});
+  load();render();
+})();
+</script>
+</body>
+</html>
