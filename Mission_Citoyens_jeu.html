@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Citoyens – le jeu</title>
+<meta name="claude:search" content="Jeu de classe projeté pour une semaine citoyenne au collège. L'enseignant inscrit ses classes, puis une séance guidée en étapes enchaîne préparation chronométrée, mise en commun de questionnaires à choix multiples par équipes expertes et départage collectif, avec un score par groupe et un classement des classes. Style quiz tricolore.">
+<style>
+:root{--bleu:#1d3a8a;--rouge:#c8102e;--fond:#f6f4ef;--encre:#1b1f2a;--gris:#6b7280;--ligne:#ddd8cc;--vert:#2b8a3e;--violet:#5f3dc4;
+--carreau:#d9480f;--coeur:#c2255c;--pique:#1c3d8c;--trefle:#2b8a3e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--fond);color:var(--encre);display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit}
+header{display:flex;align-items:center;gap:14px;padding:8px 20px;background:var(--bleu);color:#fff;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:700;white-space:nowrap}
+.flag{display:flex;height:16px;width:26px;border-radius:2px;overflow:hidden;flex:none}.flag i{flex:1}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.hbtns button{background:transparent;border:1px solid rgba(255,255,255,.55);color:#fff;font-size:15px;padding:6px 12px;border-radius:6px;cursor:pointer}
+.hbtns button:hover{background:rgba(255,255,255,.15)}
+/* étapes */
+.steps{display:flex;gap:6px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--ligne);overflow-x:auto}
+.step{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--gris);padding:4px 10px;border-radius:20px;white-space:nowrap}
+.step b{width:24px;height:24px;border-radius:50%;background:var(--ligne);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.step.done{color:var(--vert)}.step.done b{background:var(--vert)}
+.step.cur{color:var(--bleu);background:#eef1f8;font-weight:700}.step.cur b{background:var(--bleu)}
+.step+.step::before{content:"›";color:var(--ligne);margin-right:6px}
+.ctx{margin-left:auto;font-size:15px;color:var(--gris);white-space:nowrap;align-self:center}
+main{flex:1;display:flex;flex-direction:column;padding:16px 24px;min-height:0;overflow:auto}
+.screen{display:none;flex:1;flex-direction:column;min-height:0}
+.screen.on{display:flex}
+h2{font-size:34px;margin:2px 0 10px;color:var(--bleu)}
+h3{font-size:21px;margin:12px 0 8px}
+p.lead{font-size:20px;margin:0 0 12px;color:#333;max-width:1100px}
+.btn{font-size:20px;padding:11px 22px;border-radius:10px;border:2px solid var(--bleu);background:#fff;color:var(--bleu);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--bleu);color:#fff}
+.btn.danger{border-color:var(--rouge);background:var(--rouge);color:#fff}
+.btn.sm{font-size:16px;padding:6px 12px;border-width:1px}
+.btn:disabled{opacity:.35;cursor:default}
+.link{background:none;border:none;color:var(--gris);text-decoration:underline;cursor:pointer;font-size:16px;padding:6px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.nextbar{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:14px;flex-wrap:wrap}
+.nextbar .hint{font-size:16px;color:var(--gris)}
+.choices button{font-size:24px;padding:10px 20px;border-radius:12px;border:2px solid var(--ligne);background:#fff;cursor:pointer;font-weight:700}
+.choices button.sel{border-color:var(--bleu);background:var(--bleu);color:#fff}
+.empty{background:#fff;border:2px dashed var(--ligne);border-radius:14px;padding:22px;font-size:19px;max-width:760px}
+.teams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.team{background:#fff;border-radius:14px;border-top:7px solid;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.team .hd{display:flex;gap:10px;align-items:center}
+.team .suit{font-size:36px;line-height:1}
+.team .nom{font-size:19px;font-weight:700}
+.team .pan{font-size:16px;color:var(--gris)}
+.t-carreau{border-color:var(--carreau)}.t-carreau .suit{color:var(--carreau)}
+.t-coeur{border-color:var(--coeur)}.t-coeur .suit{color:var(--coeur)}
+.t-pique{border-color:var(--pique)}.t-pique .suit{color:var(--pique)}
+.t-trefle{border-color:var(--trefle)}.t-trefle .suit{color:var(--trefle)}
+.chrono{font-variant-numeric:tabular-nums;font-weight:800;color:var(--bleu)}
+.chrono.alerte{color:var(--rouge)}
+.chrono.fini{color:var(--rouge);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.big-chrono{font-size:150px;text-align:center;margin:0}
+/* question */
+.qtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{font-size:19px;font-weight:700;color:#fff;padding:6px 12px;border-radius:8px}
+.qnum{font-size:17px;color:var(--gris);font-weight:600}
+.score{margin-left:auto;background:var(--violet);color:#fff;border-radius:12px;padding:4px 8px 4px 14px;display:flex;align-items:center;gap:10px}
+.score span{font-size:14px;line-height:1.1}
+.score b{font-size:32px;display:inline-block;transition:transform .3s}
+.score b.pop{transform:scale(1.35)}
+.score .adj{display:flex;flex-direction:column;gap:2px}
+.score .adj button{font-size:11px;padding:0 5px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:4px;cursor:pointer}
+.question{font-size:34px;font-weight:700;margin:10px 0 12px;line-height:1.2}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{text-align:left;display:flex;align-items:center;gap:14px;background:#fff;border:3px solid var(--ligne);border-radius:14px;padding:10px 14px;font-size:25px;font-weight:600;min-height:86px;cursor:pointer;color:var(--encre)}
+.opt:hover:not(:disabled){border-color:var(--bleu)}
+.opt .let{font-size:36px;font-weight:900;width:54px;height:54px;border-radius:12px;background:var(--bleu);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.opt.ok{border-color:var(--vert);background:#e6f4ea}.opt.ok .let{background:var(--vert)}
+.opt.ko{border-color:var(--rouge);background:#fde8ea}.opt.ko .let{background:var(--rouge)}
+.opt.dim{opacity:.35}.opt:disabled{cursor:default}
+.consigne{display:flex;gap:10px;align-items:center;font-size:20px;font-weight:600;margin:12px 0 4px;background:#fff7d6;border-radius:10px;padding:8px 12px}
+.consigne:empty{display:none}
+.consigne i{font-style:normal;background:var(--bleu);color:#fff;border-radius:6px;padding:1px 8px;font-size:15px}
+.vote{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.vote.on{display:grid}
+.vote .team{padding:8px 10px}
+.vote .lets{display:flex;gap:6px;margin-top:6px}
+.vote .lets button{flex:1;font-size:22px;font-weight:800;padding:5px 0;border-radius:8px;border:2px solid var(--ligne);background:#fff;cursor:pointer}
+.vote .lets button.sel{background:var(--bleu);border-color:var(--bleu);color:#fff}
+.vote .lets button:disabled{opacity:.25;cursor:default}
+.vote .res{font-size:16px;font-weight:700;min-height:20px;margin-top:4px}
+.verdict{font-size:22px;font-weight:800;padding:8px 14px;border-radius:10px;margin-top:10px;display:none}
+.verdict.ok{display:block;background:#e6f4ea;color:var(--vert)}
+.verdict.ko{display:block;background:#fde8ea;color:var(--rouge)}
+.verdict small{display:block;font-size:18px;font-weight:500;color:var(--encre);margin-top:4px}
+.tight .question{font-size:26px;margin:6px 0 8px}
+.tight .opt{min-height:0;padding:6px 12px;font-size:20px}
+.tight .opt .let{width:38px;height:38px;font-size:24px}
+.tight .consigne{font-size:18px;margin-top:8px}
+.tight .verdict{font-size:20px}.tight .verdict small{font-size:16px}
+/* résultats */
+.bigscore{text-align:center;margin:10px 0}
+.bigscore .v{font-size:110px;font-weight:900;color:var(--violet);line-height:1}
+.bigscore .l{font-size:22px;color:var(--gris)}
+.detail{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.detail div{background:#fff;border-radius:12px;padding:10px 18px;font-size:19px;text-align:center}
+.detail b{display:block;font-size:30px;color:var(--bleu)}
+/* fenêtres */
+.ov{position:fixed;inset:0;background:rgba(20,24,40,.55);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:10;overflow:auto}
+.ov.on{display:flex}
+.panel{background:#fff;border-radius:16px;max-width:980px;width:100%;padding:20px 24px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.panel.small{max-width:560px}
+.panel h2{font-size:28px;display:flex;align-items:center;gap:10px}
+.panel h2 .x{margin-left:auto;font-size:26px;border:none;background:none;cursor:pointer;color:var(--gris)}
+.panel p,.panel li{font-size:18px;line-height:1.45}
+.panel .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:18px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--ligne)}
+th{background:#eef1f8;color:var(--bleu);font-size:15px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+tr.top td{background:#fff7d6}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+label{font-size:17px}
+input[type=text],input[type=number],select{font:inherit;font-size:17px;padding:7px 10px;border:1px solid var(--ligne);border-radius:8px}
+.note{font-size:15px;color:var(--gris)}
+.cls td{vertical-align:middle}
+@media(max-width:800px){.teams,.vote{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="flag"><i style="background:#1d3a8a"></i><i style="background:#fff"></i><i style="background:#c8102e"></i></div>
+  <h1>Mission Citoyens</h1>
+  <div class="hbtns">
+    <a href="Mission_Citoyens.html" id="bKit" style="color:#fff;font-size:15px;align-self:center;margin-right:6px">Accueil du kit</a>
+    <button id="bHelp">Aide</button>
+    <button id="bRank">Classement</button>
+    <button id="bSet">Mes classes et réglages</button>
+    <button id="bQuit" style="display:none">Quitter la séance</button>
+  </div>
+</header>
+<nav class="steps" id="steps"></nav>
+<main>
+
+<!-- 1. CHOIX DE LA CLASSE -->
+<section class="screen on" id="s-classe">
+  <h2>Quel groupe joue aujourd'hui ?</h2>
+  <div id="noClass" class="empty" style="display:none">
+    <b>Première utilisation ?</b> Commencez par inscrire les classes qui participent à l'atelier.
+    <div style="margin-top:14px"><button class="btn pri" id="bFirst">Inscrire mes classes</button></div>
+  </div>
+  <div id="pickClass">
+    <h3>Classe</h3><div class="row choices" id="choixClasse"></div>
+    <div id="groupeWrap"><h3>Groupe</h3><div class="row choices" id="choixGroupe"></div></div>
+    <h3 style="margin-top:18px">Les 4 équipes et leurs panneaux</h3>
+    <div class="teams" id="teamsA"></div>
+  </div>
+  <div class="nextbar"><span class="hint" id="hintStart">Choisissez une classe pour continuer.</span><span class="spacer"></span>
+    <button class="btn pri" id="bStart" disabled>Commencer : étape 2, préparation ›</button></div>
+</section>
+
+<!-- 2. PRÉPARATION -->
+<section class="screen" id="s-prep">
+  <h2>Préparation par équipes</h2>
+  <p class="lead">Chaque équipe va devant ses panneaux et coche ses réponses au questionnaire. Ensuite, c'est elle qui répondra devant tout le groupe. Les autres équipes pourront aider le groupe en cas d'erreur.</p>
+  <div class="teams" id="teamsP"></div>
+  <div class="big-chrono chrono" id="prepChrono">15:00</div>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="pMinus">− 1 min</button>
+    <button class="btn pri" id="pGo">Démarrer le chrono</button>
+    <button class="btn" id="pPlus">+ 1 min</button>
+  </div>
+  <div class="nextbar"><span class="hint">Quand les équipes ont fini (ou quand le chrono sonne) :</span><span class="spacer"></span>
+    <button class="btn pri" id="bToMec">Préparation terminée : étape 3, mise en commun ›</button></div>
+</section>
+
+<!-- 3a. RÈGLES DE LA MISE EN COMMUN -->
+<section class="screen" id="s-mec-intro">
+  <h2>Mise en commun</h2>
+  <p class="lead">Les questions des questionnaires s'affichent une par une. <b>L'équipe experte du thème répond en premier : si elle a juste, le groupe gagne 2 points.</b><br>
+  Si elle se trompe, les trois autres équipes proposent chacune une réponse : <b>chaque équipe qui trouve rapporte 0,5 point au groupe.</b></p>
+  <div class="teams" id="teamsM"></div>
+  <div class="nextbar"><span class="spacer"></span><button class="btn pri" id="bMecGo">Afficher la première question ›</button></div>
+</section>
+
+<!-- 3b/4b. QUESTION -->
+<section class="screen" id="s-q">
+  <div id="qwrap" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div class="qtop"><span class="badge" id="qBadge"></span><span class="qnum" id="qNum"></span>
+    <div class="score"><span>Score du<br>groupe</span><b id="scoreV">0</b><span class="adj"><button id="sPlus" title="Corriger : +0,5">+</button><button id="sMinus" title="Corriger : −0,5">−</button></span></div></div>
+  <div class="question" id="qText"></div>
+  <div class="opts" id="qOpts"></div>
+  <div class="consigne" id="qCons"></div>
+  <div class="vote" id="qVote"></div>
+  <div class="verdict" id="qVerdict"></div>
+  <div class="nextbar">
+    <button class="link" id="bUndo" style="display:none">↺ Annuler cette réponse (erreur de clic)</button>
+    <button class="link" id="bStop"></button>
+    <span class="spacer"></span>
+    <button class="btn" id="bVote" style="display:none">Valider les votes</button>
+    <button class="btn pri" id="bNext" disabled>Question suivante ›</button>
+  </div>
+  </div>
+</section>
+
+<!-- 4a. RÈGLES DU DÉPARTAGE -->
+<section class="screen" id="s-dep-intro">
+  <h2>Départage : tous ensemble</h2>
+  <p class="lead">Les questions portent maintenant sur toute l'exposition, sans thème annoncé. <b>Tout le groupe se met d'accord sur une seule réponse.</b> Chaque bonne réponse ajoute 2 points au score du groupe, celui qui compte pour le classement des classes.</p>
+  <div class="bigscore"><div class="v" id="depIntroScore">0</div><div class="l">points pour le groupe après la mise en commun</div></div>
+  <div class="nextbar"><span class="spacer"></span><button class="btn pri" id="bDepGo">Afficher la première question du départage ›</button></div>
+</section>
+
+<!-- 5. RÉSULTATS -->
+<section class="screen" id="s-fin">
+  <h2 id="finTitle">Résultats</h2>
+  <div class="bigscore"><div class="v" id="finScore">0</div><div class="l">points pour le groupe</div></div>
+  <div class="detail" id="finDetail"></div>
+  <p class="lead" style="text-align:center;margin:8px auto" id="finRank"></p>
+  <div class="nextbar"><span class="note">Le score est enregistré automatiquement dans le classement.</span><span class="spacer"></span>
+    <button class="btn" id="bSeeRank">Voir le classement</button>
+    <button class="btn pri" id="bNewGroup">Nouvelle séance avec un autre groupe ›</button></div>
+</section>
+</main>
+
+<!-- FENÊTRES -->
+<div class="ov" id="ovDialog"><div class="panel small"><h2 id="dTitle"></h2><p id="dText"></p><div class="acts" id="dActs"></div></div></div>
+
+<div class="ov" id="ovHelp"><div class="panel"><h2>Comment se déroule la séance ? <button class="x" data-close>✕</button></h2>
+<ol>
+<li><b>Choix du groupe.</b> Les élèves tirent une carte à jouer à l'entrée : la couleur donne l'équipe (♦ ♠ ♣ ♥) et son thème.</li>
+<li><b>Préparation (15 min par défaut).</b> Chaque équipe répond à son questionnaire devant ses panneaux.</li>
+<li><b>Mise en commun.</b> La page pose une partie des questions de chaque questionnaire. L'équipe experte annonce sa lettre, vous cliquez dessus (ou touche A, B, C, D du clavier). Juste : +2 points pour le groupe. Faux : chaque autre équipe propose une lettre, vous cliquez la réponse de chacune puis « Valider les votes » ; chaque équipe qui trouve rapporte 0,5 point.</li>
+<li><b>Départage.</b> Questions sur toute l'exposition. Le groupe répond d'une seule voix : +2 points par bonne réponse.</li>
+<li><b>Résultats.</b> Le score du groupe s'enregistre seul dans le classement des classes.</li>
+</ol>
+<p>Le bouton bleu en bas à droite fait toujours passer à la suite. Une erreur de clic ? Le lien « Annuler cette réponse » remet la question à zéro. Les petits boutons + et − à côté du score permettent aussi de le corriger de 0,5 point.</p>
+<p>Il n'y a pas de compétition entre les équipes : tous les points vont au groupe, qui se mesure aux autres groupes et aux autres classes.</p>
+</div></div>
+
+<div class="ov" id="ovRank"><div class="panel"><h2 id="rankTitle">Classement <button class="x" data-close>✕</button></h2>
+<div class="cols"><div><h3>Classes (moyenne des groupes)</h3><table id="tClasses"></table></div><div><h3>Groupes</h3><table id="tGroupes"></table></div></div>
+</div></div>
+
+<div class="ov" id="ovSet"><div class="panel"><h2>Mes classes et réglages <button class="x" data-close>✕</button></h2>
+<h3>Établissement</h3>
+<div class="row"><input type="text" id="etab" placeholder="Nom de l'établissement (facultatif)" style="flex:1;max-width:460px"></div>
+<h3>Classes inscrites</h3>
+<table class="cls" id="tCls"></table>
+<h3>Ajouter une classe</h3>
+<div class="row">
+  <input type="text" id="newNom" placeholder="Nom, par exemple 6e2" style="width:200px">
+  <label>Groupes <select id="newGr"><option value="1">1 (classe entière)</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+  <label><input type="checkbox" id="newAd"> Format adapté</label>
+  <button class="btn sm pri" id="bAdd">Ajouter</button>
+</div>
+<p class="note">« Format adapté » : la mise en commun reprend les 10 questions préparées de chaque thème, et le départage est limité à 4 questions. Pratique pour valoriser une classe qui a besoin de plus de soutien. Rien ne l'indique aux élèves pendant la séance.</p>
+<h3>Réglages de la séance</h3>
+<div class="row">
+  <label>Durée de la préparation <input type="number" id="setPrep" min="5" max="40" style="width:80px"> min</label>
+  <label>Questions par thème en mise en commun <select id="setPar"><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>10</option></select></label>
+</div>
+<p class="note" style="background:#fff7d6;color:var(--encre);border-radius:8px;padding:8px 12px">Conseil : prévoyez environ <b>25 minutes pour la mise en commun</b>. C'est l'étape la plus riche de la séance (questions, votes, corrections) : si le créneau est court, raccourcissez plutôt la préparation ou réduisez le nombre de questions par thème.</p>
+<h3>Remise à zéro</h3>
+<div class="row"><button class="btn sm" id="bResetRank">Tout effacer (classement et classes)</button><span class="note">Par exemple au début d'une nouvelle année : les scores et les classes inscrites sont supprimés. Les réglages de la séance sont conservés.</span></div>
+<p class="note" style="margin-top:14px">Classes, réglages et scores sont enregistrés dans ce navigateur, sur cet ordinateur. Utilisez le même ordinateur et le même navigateur toute la semaine.</p>
+</div></div>
+
+<script>
+{
+const TEAMS=[{"id": "carreau", "s": "♦", "nom": "Carreau", "theme": "De la Révolution à la Grande Guerre", "pan": [18, 1, 2, 3], "col": "#d9480f"}, {"id": "pique", "s": "♠", "nom": "Pique", "theme": "Guerres et résistances", "pan": [4, 5, 6, 7, 8], "col": "#1c3d8c"}, {"id": "trefle", "s": "♣", "nom": "Trèfle", "theme": "Paix, Europe et mémoire", "pan": [9, 10, 11, 12], "col": "#2b8a3e"}, {"id": "coeur", "s": "♥", "nom": "Cœur", "theme": "Citoyen d'aujourd'hui", "pan": [13, 14, 15, 16, 17], "col": "#c2255c"}];
+const DATA={"carreau": [{"q": "Avant 1789, la société est divisée en trois ordres. Lequel n'en fait PAS partie ?", "o": ["Les citoyens", "La noblesse", "Le Tiers-État", "Le clergé"], "a": 0, "e": "Clergé, noblesse et Tiers-État : les citoyens naissent avec la Révolution.", "p": 1}, {"q": "La nuit du 4 août 1789, les Français passent du statut de « sujet » à celui de…", "o": ["citoyen", "noble", "député", "soldat"], "a": 0, "e": "L'abolition des privilèges fait des sujets du roi des citoyens.", "p": 1}, {"q": "Quel texte est proclamé le 26 août 1789 ?", "o": ["Le Code de la route", "La Déclaration des droits de l'Homme et du citoyen", "La Constitution de 1958", "Le traité de Rome"], "a": 1, "e": "Ses principes inspirent ensuite les démocraties d'Europe et du monde.", "p": 1}, {"q": "En quelle année la République est-elle proclamée pour la première fois ?", "o": ["1848", "1789", "1958", "1792"], "a": 3, "e": "La royauté est abolie le 21 septembre 1792, la République proclamée le lendemain.", "p": 1}, {"q": "Sur le drapeau tricolore, que représente le blanc ?", "o": ["La paix", "La neige des Alpes", "La monarchie", "La ville de Paris"], "a": 2, "e": "Le blanc vient de la monarchie ; le bleu et le rouge sont les couleurs de Paris.", "p": 2}, {"q": "Dans quelle ville la Marseillaise a-t-elle été composée ?", "o": ["Lyon", "Marseille", "Strasbourg", "Paris"], "a": 2, "e": "Rouget de Lisle l'écrit à Strasbourg en 1792 ; les volontaires de Marseille la rendent célèbre.", "p": 2}, {"q": "En quelle année la devise « Liberté, Égalité, Fraternité » est-elle adoptée dans la Constitution ?", "o": ["1958", "1905", "1848", "1789"], "a": 2, "e": "Elle apparaît sous la Révolution, mais n'est adoptée qu'en 1848.", "p": 2}, {"q": "D'après la chronologie, en quelle année l'esclavage est-il aboli en France ?", "o": ["1848", "1905", "1981", "1789"], "a": 0, "e": "1848 : abolition de l'esclavage, la même année que l'adoption de la devise.", "p": 18}, {"q": "Quand commence la mobilisation générale de la Première Guerre mondiale en France ?", "o": ["Le 14 juillet 1914", "Le 11 novembre 1918", "Le 2 août 1914", "Le 18 juin 1940"], "a": 2, "e": "L'affiche « Ordre de mobilisation générale » appelle tous les hommes mobilisables.", "p": 3}, {"q": "Comment Lazare Ponticelli, le dernier Poilu, a-t-il réussi à s'engager à 16 ans ?", "o": ["En trichant sur son âge", "Avec l'accord du président", "En se déguisant en officier", "En prenant la place de son frère"], "a": 0, "e": "Né en Italie en 1897, il est mort en 2008, à 110 ans.", "p": 3}], "pique": [{"q": "Pourquoi le bleuet est-il devenu le symbole du souvenir des soldats ?", "o": ["Les jeunes soldats en uniforme bleu horizon étaient surnommés « les Bleuets »", "C'est la couleur du drapeau européen", "Il ne pousse qu'à Verdun", "C'est la fleur préférée de Napoléon"], "a": 0, "e": "Leurs aînés portaient encore le pantalon rouge garance.", "p": 4}, {"q": "En 1918, combien de soldats français sont morts ou disparus ?", "o": ["14 000", "140 000", "1,4 million", "14 millions"], "a": 2, "e": "Et 4,2 millions de blessés : aucune famille n'est épargnée.", "p": 4}, {"q": "Le 18 juin 1940, d'où le général de Gaulle lance-t-il son appel à la radio ?", "o": ["De Londres", "De Vichy", "D'Alger", "De Paris"], "a": 0, "e": "Il parle à la BBC et refuse la défaite : la France libre est née.", "p": 5}, {"q": "Sous le régime de Vichy, quelle devise remplace « Liberté, Égalité, Fraternité » ?", "o": ["« Travail, Famille, Patrie »", "« Paix et Liberté »", "« Tous citoyens »", "« Unie dans la diversité »"], "a": 0, "e": "Le maréchal Pétain abolit la République et collabore avec l'Allemagne nazie.", "p": 5}, {"q": "En 1940, qu'appelle-t-on « l'exode » ?", "o": ["Le départ du gouvernement pour Londres", "Une fête nationale", "Le retour des soldats chez eux", "La fuite de millions de civils devant l'armée allemande"], "a": 3, "e": "Dix millions de civils du nord et de l'est fuient sur les routes.", "p": 5}, {"q": "Quelle mission le général de Gaulle confie-t-il à Jean Moulin ?", "o": ["Diriger le régime de Vichy", "Libérer la Corse", "Unifier la Résistance", "Négocier avec l'Allemagne"], "a": 2, "e": "Il crée le Conseil national de la Résistance, puis meurt après son arrestation en 1943.", "p": 6}, {"q": "Où est né Félix Éboué, premier gouverneur à rejoindre la France libre ?", "o": ["En Algérie", "Au Sénégal", "En Guyane", "À Paris"], "a": 2, "e": "Gouverneur du Tchad, il fait rallier ce territoire à la France libre en août 1940.", "p": 7}, {"q": "L'« Affiche rouge » de la propagande allemande visait le groupe de résistants de…", "o": ["Félix Éboué", "Jean Moulin", "Missak Manouchian", "Charles de Gaulle"], "a": 2, "e": "Un groupe de résistants étrangers, les FTP-MOI.", "p": 7}, {"q": "Le 11 novembre 1940, des étudiants se rassemblent à Paris sur la tombe du Soldat inconnu. Combien de personnes sont arrêtées ?", "o": ["13", "1 000", "113", "5"], "a": 2, "e": "Les universités sont ensuite fermées pendant deux mois.", "p": 8}, {"q": "Qui sont les « Justes de France » ?", "o": ["Des personnes qui ont caché ou aidé des Juifs au péril de leur vie", "Des soldats de la Grande Guerre", "Des juges qui ont condamné les nazis", "Les auteurs de la Constitution"], "a": 0, "e": "Le Talmud dit : « Quiconque sauve une vie sauve l'univers tout entier. »", "p": 8}], "trefle": [{"q": "En quelle année l'ONU est-elle créée ?", "o": ["1945", "1992", "1957", "1918"], "a": 0, "e": "51 pays la fondent pour maintenir la paix dans le monde.", "p": 9}, {"q": "Qui présidait la commission qui a écrit la Déclaration universelle des droits de l'Homme ?", "o": ["Simone Veil", "Eleanor Roosevelt", "Joséphine Baker", "Marie Curie"], "a": 1, "e": "La veuve du président américain Franklin D. Roosevelt. La Déclaration est adoptée en 1948.", "p": 9}, {"q": "En quelle année les femmes votent-elles pour la première fois en France ?", "o": ["1945", "1848", "1789", "1974"], "a": 0, "e": "Le droit de vote leur est donné en 1944 ; elles votent aux municipales d'avril 1945.", "p": 9}, {"q": "Combien d'étoiles y a-t-il sur le drapeau européen ?", "o": ["27", "50", "15", "12"], "a": 3, "e": "12 étoiles d'or sur fond bleu.", "p": 10}, {"q": "Quel est l'hymne de l'Union européenne ?", "o": ["Le Chant des partisans", "L'« Ode à la joie » de Beethoven", "La Marseillaise", "Douce France"], "a": 1, "e": "Il est tiré de la 9e symphonie de Beethoven.", "p": 10}, {"q": "Quel traité de 1992 crée la citoyenneté européenne ?", "o": ["Le traité de Paris", "Le traité de Versailles", "Le traité de Maastricht", "Le traité de Rome"], "a": 2, "e": "Un citoyen européen peut circuler, étudier et travailler dans tous les pays membres.", "p": 10}, {"q": "Depuis la loi de 2012, à qui rend-on hommage le 11 novembre ?", "o": ["À tous les morts pour la France", "Aux anciens rois", "Aux pompiers", "Seulement aux Poilus de 14-18"], "a": 0, "e": "Les soldats morts pour la France du passé et du présent.", "p": 11}, {"q": "Où se trouve la tombe du Soldat inconnu ?", "o": ["Au château de Versailles", "Sous l'Arc de Triomphe, à Paris", "À Verdun", "Au Panthéon"], "a": 1, "e": "Sa flamme est ravivée chaque soir.", "p": 11}, {"q": "En quelle année a été créé le plan Vigipirate ?", "o": ["1978", "1789", "1945", "2020"], "a": 0, "e": "Il permet d'utiliser l'armée pour prévenir les attentats.", "p": 12}, {"q": "Quelle place la France occupe-t-elle au Conseil de sécurité de l'ONU ?", "o": ["Invitée une fois par an", "Membre permanent", "Elle n'en fait pas partie", "Présidente à vie"], "a": 1, "e": "Elle participe ainsi aux actions pour rétablir la paix dans les régions en crise.", "p": 12}], "coeur": [{"q": "À quel âge doit-on se faire recenser à la mairie, filles comme garçons ?", "o": ["11 ans", "16 ans", "18 ans", "21 ans"], "a": 1, "e": "Le recensement permet ensuite d'être convoqué à la Journée Défense et Citoyenneté.", "p": 13}, {"q": "Comment s'appelle la journée à laquelle les jeunes sont convoqués après le recensement ?", "o": ["La Journée du patrimoine", "La Journée de l'Europe", "La Fête de la musique", "La Journée Défense et Citoyenneté"], "a": 3, "e": "On y apprend aussi les gestes de premiers secours.", "p": 13}, {"q": "Complète : « Être citoyen, c'est à la fois exercer ses droits et… »", "o": ["accomplir ses devoirs", "voter à chaque élection", "payer ses impôts", "obéir au président"], "a": 0, "e": "Les droits vont avec des devoirs, d'abord respecter les droits des autres.", "p": 14}, {"q": "D'après le panneau, jusqu'à quel âge tout enfant a-t-il droit à l'instruction ?", "o": ["14 ans", "25 ans", "11 ans", "16 ans"], "a": 3, "e": "Pour les enfants, se soumettre à l'instruction obligatoire est donc un devoir.", "p": 14}, {"q": "À quel âge peut-on voter en France ?", "o": ["25 ans", "21 ans", "18 ans", "16 ans"], "a": 2, "e": "Il faut aussi être français et inscrit sur une liste électorale.", "p": 15}, {"q": "Quelle est la première élection à laquelle participe un élève ?", "o": ["L'élection du maire", "L'élection du principal", "L'élection présidentielle", "L'élection des délégués de classe"], "a": 3, "e": "Les délégués sont les porte-parole de la classe.", "p": 15}, {"q": "Le Parlement est composé de l'Assemblée nationale et…", "o": ["du Sénat", "du Conseil constitutionnel", "de la mairie", "du gouvernement"], "a": 0, "e": "Ce sont les deux assemblées qui votent les lois.", "p": 15}, {"q": "Complète : « La liberté consiste à pouvoir faire tout ce qui… »", "o": ["ne nuit pas à autrui", "est permis par nos parents", "est gratuit", "nous fait plaisir"], "a": 0, "e": "Article 4 de la Déclaration des droits de l'Homme et du citoyen.", "p": 16}, {"q": "L'affiche « Votre plancher c'est le plafond du voisin » parle…", "o": ["des travaux", "du ménage", "du bruit", "du loyer"], "a": 2, "e": "Respecter le repos et l'espace des voisins.", "p": 16}, {"q": "Qui a créé les Restos du Cœur en 1985 ?", "o": ["Jean Moulin", "René Cassin", "L'abbé Pierre", "Coluche"], "a": 3, "e": "Ils distribuent des repas gratuits aux plus démunis.", "p": 17}]};
+const DEP=[{"q": "Avant 1974, à quel âge était-on majeur ?", "o": ["25 ans", "16 ans", "18 ans", "21 ans"], "a": 3, "e": "La majorité passe à 18 ans en 1974.", "p": 15}, {"q": "Pour combien d'années élit-on le président de la République ?", "o": ["4 ans", "7 ans", "5 ans", "10 ans"], "a": 2, "e": "Voir le schéma des institutions.", "p": 15}, {"q": "D'après le panneau, à partir de quel âge peut-on être appelé comme juré à la cour d'assises ?", "o": ["11 ans", "50 ans", "16 ans", "23 ans"], "a": 3, "e": "Les jurés jugent les affaires pénales les plus graves avec des magistrats.", "p": 15}, {"q": "Publier la photo d'un camarade sur Internet sans lui demander, c'est…", "o": ["autorisé entre amis", "interdit : il faut son accord", "autorisé sur un groupe privé", "autorisé si c'est drôle"], "a": 1, "e": "Le cybercitoyen a les mêmes droits et devoirs que dans la vie quotidienne.", "p": 16}, {"q": "Comment surnomme-t-on les soldats français de 1914-1918 ?", "o": ["Les Maquisards", "Les Poilus", "Les Grognards", "Les Casques bleus"], "a": 1, "e": "Ils ont vécu dans des tranchées très dures.", "p": 3}, {"q": "À quel âge est mort Lazare Ponticelli, le dernier Poilu français ?", "o": ["100 ans", "90 ans", "110 ans", "120 ans"], "a": 2, "e": "Il est mort en 2008.", "p": 3}, {"q": "En quatre ans de guerre, combien d'hommes la conscription a-t-elle permis de recruter ?", "o": ["80 000", "800 000", "80 millions", "8 millions"], "a": 3, "e": "Plusieurs classes d'âge sont envoyées au front.", "p": 3}, {"q": "Combien de combattants venus de l'Empire colonial ont servi la France en 14-18 ?", "o": ["Plus de 600 000", "Plus de 6 millions", "Environ 60", "Environ 6 000"], "a": 0, "e": "Plus de 78 000 sont morts pour la France.", "p": 3}, {"q": "Le 14 juillet 1790, quelle fête fait du drapeau tricolore l'emblème de la Nation ?", "o": ["Le Carnaval", "La fête des Rois", "La fête de la Fédération", "La fête de la Musique"], "a": 2, "e": "Depuis 1830, c'est le drapeau national sans interruption.", "p": 2}, {"q": "Comment s'appelle le bonnet que porte Marianne ?", "o": ["Le bonnet royal", "Le bonnet gaulois", "Le bonnet phrygien", "Le bonnet de nuit"], "a": 2, "e": "Porté par les esclaves affranchis dans l'Antiquité, c'est un symbole de liberté.", "p": 2}, {"q": "D'après le panneau, combien de républiques la France a-t-elle connues ?", "o": ["3", "1", "5", "15"], "a": 2, "e": "Cinq républiques et quinze constitutions.", "p": 1}, {"q": "En quelle année est votée la loi de séparation des Églises et de l'État ?", "o": ["1981", "1848", "1905", "1789"], "a": 2, "e": "Voir la chronologie.", "p": 18}, {"q": "En quelle année la peine de mort est-elle abolie en France ?", "o": ["1981", "1905", "1848", "1945"], "a": 0, "e": "Voir la chronologie.", "p": 18}, {"q": "Le Bleuet de France est vendu chaque année le 11 novembre et…", "o": ["le 1er mai", "le 14 juillet", "le 25 décembre", "le 8 mai"], "a": 3, "e": "Les dons aident les anciens combattants et les victimes de guerre.", "p": 4}, {"q": "Le 17 juin 1940, que dit le maréchal Pétain aux Français à la radio ?", "o": ["Qu'il part à Londres", "Que la guerre est gagnée", "Qu'il faut continuer le combat", "Qu'il faut cesser le combat"], "a": 3, "e": "Le lendemain, de Gaulle lance l'appel inverse depuis Londres.", "p": 5}, {"q": "Quand l'armistice avec l'Allemagne est-il signé ?", "o": ["Le 14 juillet 1940", "Le 8 mai 1945", "Le 22 juin 1940", "Le 11 novembre 1918"], "a": 2, "e": "La France est coupée en une zone occupée et une zone dite « libre ».", "p": 5}, {"q": "Où repose Jean Moulin depuis 1964 ?", "o": ["Sous l'Arc de Triomphe", "À Londres", "À Vichy", "Au Panthéon"], "a": 3, "e": "Il est mort en 1943 après avoir été arrêté par la Gestapo.", "p": 6}, {"q": "Qui était Charles N'Tchoréré ?", "o": ["Un gouverneur du Tchad", "Un ministre de de Gaulle", "Un capitaine de l'armée française, exécuté en 1940", "Un pêcheur de l'île de Sein"], "a": 2, "e": "Il commandait une compagnie de tirailleurs pendant la campagne de France.", "p": 7}, {"q": "Comment 128 habitants de l'île de Sein rejoignent-ils l'Angleterre en juin 1940 ?", "o": ["En bateaux de pêche", "En avion", "À la nage", "En train"], "a": 0, "e": "Ils vont rallier la France libre.", "p": 8}, {"q": "Quel âge avait le plus jeune des « cinq lycéens de Buffon », résistants ?", "o": ["11 ans", "18 ans", "15 ans", "21 ans"], "a": 2, "e": "Ils avaient entre 15 et 18 ans.", "p": 8}, {"q": "Où est née la résistante et artiste Joséphine Baker ?", "o": ["À Paris", "Aux États-Unis", "À Londres", "À Alger"], "a": 1, "e": "Née à Saint-Louis, elle devient française en 1937.", "p": 8}, {"q": "Combien de pays fondent l'ONU en 1945 ?", "o": ["12", "51", "193", "27"], "a": 1, "e": "Pour maintenir la paix et la sécurité internationales.", "p": 9}, {"q": "Quel Français, l'un des auteurs de la Déclaration universelle des droits de l'Homme, reçoit le prix Nobel de la paix en 1968 ?", "o": ["Coluche", "Charles de Gaulle", "Jean Moulin", "René Cassin"], "a": 3, "e": "Professeur de droit, il avait rejoint de Gaulle à Londres en 1940.", "p": 9}, {"q": "En quelle année est créée la Sécurité sociale ?", "o": ["1981", "1945", "1789", "1905"], "a": 1, "e": "Elle a été imaginée par le Conseil national de la Résistance.", "p": 9}, {"q": "Quel jour fête-t-on la Journée de l'Europe ?", "o": ["Le 14 juillet", "Le 11 novembre", "Le 9 mai", "Le 1er janvier"], "a": 2, "e": "En souvenir du 9 mai 1950, jour du projet de Robert Schuman.", "p": 10}, {"q": "Quelle est la devise de l'Union européenne ?", "o": ["« Liberté, Égalité, Fraternité »", "« Travail, Famille, Patrie »", "« Unie dans la diversité »", "« Un pour tous, tous pour un »"], "a": 2, "e": "Voir l'encadré « Ses symboles ».", "p": 10}, {"q": "Depuis quand utilise-t-on l'euro comme monnaie en France ?", "o": ["1945", "2020", "2002", "1992"], "a": 2, "e": "Depuis le 1er janvier 2002.", "p": 10}, {"q": "En 1984, à Verdun, le président François Mitterrand tient la main…", "o": ["du président des États-Unis", "du chancelier allemand Helmut Kohl", "de la reine d'Angleterre", "du maire de Verdun"], "a": 1, "e": "Un geste de réconciliation entre la France et l'Allemagne.", "p": 11}, {"q": "Où trouve-t-on un monument aux morts ?", "o": ["Seulement à Verdun", "Dans presque toutes les communes de France", "Seulement à Paris", "Seulement dans les cimetières militaires"], "a": 1, "e": "C'est le symbole du sacrifice des soldats morts pour la France.", "p": 11}, {"q": "Les « casques bleus » sont des soldats…", "o": ["de la marine française", "de l'ONU, chargés de maintenir la paix", "de l'armée allemande", "des pompiers de Paris"], "a": 1, "e": "La France participe à de nombreuses missions de paix.", "p": 12}, {"q": "De quoi la protection civile protège-t-elle d'abord les populations ?", "o": ["Des embouteillages", "Des catastrophes naturelles", "Des virus informatiques", "Des mauvaises notes"], "a": 1, "e": "Tremblements de terre, inondations, canicules, tempêtes…", "p": 12}, {"q": "Le certificat de la Journée Défense et Citoyenneté est obligatoire pour…", "o": ["voyager en Europe", "passer le permis de conduire et des examens", "entrer au collège", "voter"], "a": 1, "e": "Il est remis à la fin de la journée.", "p": 13}, {"q": "Le bénévolat, c'est…", "o": ["donner de son temps sans être payé", "faire ses devoirs", "partir en vacances", "travailler le dimanche"], "a": 0, "e": "Une forme d'engagement citoyen, souvent dans une association.", "p": 17}, {"q": "Quel mouvement de jeunesse Baden-Powell a-t-il créé en 1907 ?", "o": ["La Croix-Rouge", "Le scoutisme", "Le Service civique", "Les Restos du Cœur"], "a": 1, "e": "Les jeunes y apprennent la solidarité, l'entraide et le respect.", "p": 17}, {"q": "Que peut-on donner pour sauver la vie d'une personne malade ou opérée ?", "o": ["Ses vêtements", "Son sang", "Son téléphone", "Ses devoirs"], "a": 1, "e": "On peut aussi donner ses plaquettes ou déclarer vouloir donner ses organes.", "p": 17}];
+const PTS_EXPERT=2, PTS_AIDE=0.5, PTS_DEP=2, DEP_ADAPTE=4;
+const L='ABCD', KEY='missionCitoyens.kit.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>String(Math.round(v*10)/10).replace('.',',');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const T=id=>TEAMS.find(t=>t.id===id);
+
+// ---------- stockage ----------
+let mem=null;
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){d=mem}
+ d=d||{};return {etab:d.etab||'',classes:d.classes||[],results:d.results||[],prep:d.prep||15,par:d.par||6}}
+function save(d){mem=d;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+let D=load();
+
+// ---------- fenêtres ----------
+function openOv(id){$(id).classList.add('on')}
+function closeOv(id){$(id).classList.remove('on')}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.hasAttribute('data-close'))closeOv(o.id)}));
+function ask(title,text,actions){$('dTitle').textContent=title;$('dText').innerHTML=text;
+ $('dActs').innerHTML='';actions.forEach(([lbl,cls,fn])=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=lbl;b.onclick=()=>{closeOv('ovDialog');fn&&fn()};$('dActs').appendChild(b)});openOv('ovDialog')}
+
+// ---------- étapes ----------
+const STEPS=[['classe','Choix du groupe'],['prep','Préparation'],['mec','Mise en commun'],['dep','Départage'],['fin','Résultats']];
+let stepIdx=0;
+function renderSteps(){$('steps').innerHTML=STEPS.map(([k,l],i)=>`<div class="step ${i<stepIdx?'done':i===stepIdx?'cur':''}"><b>${i<stepIdx?'✓':i+1}</b>${l}</div>`).join('')+
+ (S.classe?`<span class="ctx">${esc(S.classe.nom)}${S.classe.groupes>1?' · groupe '+S.groupe:''}</span>`:'');
+ $('bQuit').style.display=(stepIdx>0&&stepIdx<4)?'':'none'}
+function show(screen,step){stopTimer();document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+screen));if(step!=null)stepIdx=step;renderSteps();$('qwrap')&&window.scrollTo(0,0)}
+
+// ---------- état de la séance ----------
+let S={};
+const teamCard=t=>`<div class="team t-${t.id}"><div class="hd"><span class="suit">${t.s}</span><div><div class="nom">${t.nom} · ${t.theme}</div><div class="pan">Panneaux ${t.pan.join(', ')}</div></div></div></div>`;
+['teamsA','teamsP','teamsM'].forEach(id=>$(id).innerHTML=TEAMS.map(teamCard).join(''));
+
+// ---------- 1. choix du groupe ----------
+let pick={c:null,g:null};
+function renderClasse(){
+ const has=D.classes.length>0;$('noClass').style.display=has?'none':'';$('pickClass').style.display=has?'':'none';
+ if(pick.c&&!D.classes.find(c=>c.id===pick.c))pick={c:null,g:null};
+ $('choixClasse').innerHTML=D.classes.map(c=>`<button data-c="${c.id}" class="${pick.c===c.id?'sel':''}">${esc(c.nom)}</button>`).join('');
+ const cl=D.classes.find(c=>c.id===pick.c);
+ if(cl&&cl.groupes===1)pick.g=1;
+ $('groupeWrap').style.display=cl&&cl.groupes>1?'':'none';
+ $('choixGroupe').innerHTML=cl?[...Array(cl.groupes).keys()].map(i=>`<button data-g="${i+1}" class="${pick.g===i+1?'sel':''}">Groupe ${i+1}</button>`).join(''):'';
+ const ok=!!(cl&&pick.g);$('bStart').disabled=!ok;
+ $('hintStart').textContent=!cl?'Choisissez une classe pour continuer.':!pick.g?'Choisissez le groupe.':'Tout est prêt.'}
+$('choixClasse').onclick=e=>{const c=e.target.dataset.c;if(c){pick={c,g:null};renderClasse()}};
+$('choixGroupe').onclick=e=>{const g=e.target.dataset.g;if(g){pick.g=+g;renderClasse()}};
+$('bFirst').onclick=()=>{renderSet();openOv('ovSet')};
+$('bStart').onclick=()=>{
+ const cl=D.classes.find(c=>c.id===pick.c);
+ const n=cl.adapte?10:Math.min(10,D.par);
+ const picks={};TEAMS.forEach(t=>picks[t.id]=shuffle([...Array(10).keys()]).slice(0,n).sort((a,b)=>a-b));
+ const mec=[];for(let r=0;r<n;r++)TEAMS.forEach(t=>mec.push({kind:'mec',team:t.id,i:picks[t.id][r]}));
+ const dep=shuffle([...Array(DEP.length).keys()]).slice(0,cl.adapte?DEP_ADAPTE:DEP.length).map(i=>({kind:'dep',i}));
+ S={classe:cl,groupe:pick.g,mec,dep,phase:'mec',k:0,ptsMec:0,ptsDep:0,saved:false};
+ prepRemain=D.prep*60;setChrono($('prepChrono'),prepRemain);$('pGo').textContent='Démarrer le chrono';show('prep',1)};
+
+// ---------- 2. préparation ----------
+let timer=null,running=false,prepRemain=900;
+function stopTimer(){clearInterval(timer);timer=null;running=false}
+function setChrono(el,s){el.textContent=Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s)%60).padStart(2,'0');el.classList.toggle('alerte',s<=60&&s>0);el.classList.toggle('fini',s<=0)}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}}
+$('pGo').onclick=()=>{if(!timer){running=true;timer=setInterval(()=>{if(!running)return;prepRemain--;setChrono($('prepChrono'),prepRemain);if(prepRemain<=0){stopTimer();beep();$('pGo').textContent='Temps écoulé'}},1000)}else running=!running;
+ $('pGo').textContent=running?'Mettre en pause':'Reprendre'};
+$('pMinus').onclick=()=>{prepRemain=Math.max(0,prepRemain-60);setChrono($('prepChrono'),prepRemain)};
+$('pPlus').onclick=()=>{prepRemain+=60;setChrono($('prepChrono'),prepRemain)};
+$('bToMec').onclick=()=>{const go=()=>show('mec-intro',2);
+ if(timer&&prepRemain>0)ask('Terminer la préparation ?',`Le chrono n'est pas fini (il reste ${Math.ceil(prepRemain/60)} min). Les équipes ont-elles terminé leur questionnaire ?`,[['Continuer la préparation','',null],['Oui, passer à la mise en commun','pri',go]]);else go()};
+$('bMecGo').onclick=()=>{S.phase='mec';S.k=0;showQ()};
+
+// ---------- questions ----------
+let Q=null,stage='',votes={},wrong=-1,snap=null;
+const total=()=>S.ptsMec+S.ptsDep;
+function renderScore(pop){const b=$('scoreV');b.textContent=num(total());if(pop){b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),350)}}
+$('sPlus').onclick=()=>{if(S.phase==='mec')S.ptsMec+=.5;else S.ptsDep+=.5;renderScore(true)};
+$('sMinus').onclick=()=>{if(S.phase==='mec')S.ptsMec-=.5;else S.ptsDep-=.5;renderScore(true)};
+const cur=()=>S.phase==='mec'?S.mec[S.k]:S.dep[S.k];
+const isLast=()=>S.k+1>=(S.phase==='mec'?S.mec.length:S.dep.length);
+function showQ(){const it=cur();Q=it.kind==='mec'?DATA[it.team][it.i]:DEP[it.i];stage='answer';votes={};wrong=-1;
+ show('q',S.phase==='mec'?2:3);$('qwrap').classList.remove('tight');
+ const b=$('qBadge');
+ if(it.kind==='mec'){const t=T(it.team);b.textContent=`${t.s} ${t.nom} · question ${it.i+1} du questionnaire`;b.style.background=`var(--${t.id})`;
+  $('qNum').textContent=`Mise en commun · question ${S.k+1}`;
+  $('qCons').innerHTML=`<i>À faire</i> L'équipe ${t.s} ${t.nom} annonce sa lettre : cliquez dessus (ou tapez A, B, C, D).`;
+  $('bStop').textContent='Arrêter la mise en commun…'}
+ else{b.textContent='Départage · tout le groupe';b.style.background='var(--violet)';$('qNum').textContent=`Question ${S.k+1}`;
+  $('qCons').innerHTML='<i>À faire</i> Le groupe se met d\'accord, puis cliquez sur la lettre choisie.';
+  $('bStop').textContent='Arrêter le départage…'}
+ $('qText').textContent=Q.q;
+ $('qOpts').innerHTML=Q.o.map((o,i)=>`<button class="opt" data-o="${i}"><span class="let">${L[i]}</span><span>${esc(o)}</span></button>`).join('');
+ $('qVote').className='vote';$('qVote').innerHTML='';$('qVerdict').className='verdict';
+ $('bVote').style.display='none';$('bUndo').style.display='none';$('bStop').style.display='';
+ const nb=$('bNext');nb.disabled=true;nb.textContent='Question suivante ›';
+ renderScore()}
+$('qOpts').onclick=e=>{const b=e.target.closest('.opt');if(!b||b.disabled||stage!=='answer')return;answer(+b.dataset.o)};
+function reveal(){document.querySelectorAll('#qOpts .opt').forEach((b,i)=>{b.disabled=true;if(i===Q.a)b.classList.add('ok');else if(i!==wrong)b.classList.add('dim')})}
+function verdict(ok,txt){const v=$('qVerdict');v.className='verdict '+(ok?'ok':'ko');v.innerHTML=esc(txt)+`<small>Réponse ${L[Q.a]} : ${esc(Q.o[Q.a])}. ${esc(Q.e)} (panneau ${Q.p})</small>`}
+function done(){stage='done';$('qCons').innerHTML='';$('bUndo').style.display='';const nb=$('bNext');nb.disabled=false;
+ if(isLast())nb.textContent=S.phase==='mec'?'Fin de la mise en commun : étape 4, départage ›':'Fin du départage : voir les résultats ›';
+ else nb.textContent='Question suivante ›';nb.focus()}
+function answer(i){snap={mec:S.ptsMec,dep:S.ptsDep};$('qwrap').classList.add('tight');const it=cur();
+ if(it.kind==='dep'){if(i!==Q.a){wrong=i;$('qOpts').children[i].classList.add('ko')}reveal();
+  if(i===Q.a){S.ptsDep+=PTS_DEP;verdict(true,`Bravo ! +${PTS_DEP} points pour le groupe`);renderScore(true)}else verdict(false,'Raté… pas de point cette fois.');
+  done();return}
+ const t=T(it.team);
+ if(i===Q.a){reveal();S.ptsMec+=PTS_EXPERT;verdict(true,`Bravo l'équipe ${t.s} ${t.nom} ! +${PTS_EXPERT} points pour le groupe`);renderScore(true);done();return}
+ wrong=i;const ob=$('qOpts').children[i];ob.classList.add('ko');document.querySelectorAll('#qOpts .opt').forEach(b=>b.disabled=true);stage='vote';
+ $('qCons').innerHTML=`<i>À faire</i> Ce n'est pas ${L[i]}. Chaque autre équipe propose une réponse : cliquez la lettre de chacune, puis « Valider les votes ».`;
+ const others=TEAMS.filter(x=>x.id!==t.id);$('qVote').className='vote on';
+ $('qVote').innerHTML=others.map(o=>`<div class="team t-${o.id}"><div class="hd"><span class="suit" style="font-size:24px">${o.s}</span><b>${o.nom}</b></div><div class="lets">${[0,1,2,3].map(k=>`<button data-t="${o.id}" data-k="${k}" ${k===i?'disabled':''}>${L[k]}</button>`).join('')}</div><div class="res" id="res-${o.id}"></div></div>`).join('');
+ $('bVote').style.display='';$('bUndo').style.display=''}
+$('qVote').onclick=e=>{const id=e.target.dataset.t;if(!id||stage!=='vote')return;votes[id]=+e.target.dataset.k;
+ document.querySelectorAll(`#qVote button[data-t="${id}"]`).forEach(b=>b.classList.toggle('sel',+b.dataset.k===votes[id]))};
+$('bVote').onclick=()=>{const it=cur();const others=TEAMS.filter(x=>x.id!==it.team);const missing=others.filter(o=>votes[o.id]==null);
+ const go=()=>{reveal();const win=[];
+  others.forEach(o=>{const k=votes[o.id];const ok=k===Q.a;const r=$('res-'+o.id);r.textContent=k==null?'pas de réponse':ok?`✓ +${num(PTS_AIDE)} point`:'✗ raté';r.style.color=ok?'var(--vert)':'var(--rouge)';if(ok)win.push(o)});
+  document.querySelectorAll('#qVote button[data-k]').forEach(b=>b.disabled=true);S.ptsMec+=win.length*PTS_AIDE;
+  verdict(win.length>0,win.length?`${win.map(o=>o.s+' '+o.nom).join(', ')} : +${num(win.length*PTS_AIDE)} point${win.length*PTS_AIDE>1?'s':''} pour le groupe`:'Aucune équipe n\'a trouvé.');
+  $('bVote').style.display='none';renderScore(win.length>0);done()};
+ if(missing.length)ask('Des équipes n\'ont pas voté',`Pas de réponse pour ${missing.map(o=>o.s+' '+o.nom).join(', ')}. Valider quand même ?`,[['Retour aux votes','',null],['Valider','pri',go]]);else go()};
+$('bUndo').onclick=()=>{if(snap){S.ptsMec=snap.mec;S.ptsDep=snap.dep}showQ()};
+$('bNext').onclick=()=>{if(stage!=='done')return;
+ if(!isLast()){S.k++;showQ();return}
+ if(S.phase==='mec')toDep();else fin()};
+$('bStop').onclick=()=>{
+ if(S.phase==='mec')ask('Arrêter la mise en commun ?','Des questions préparées par les équipes n\'ont pas encore été posées. Si vous arrêtez maintenant, elles seront sautées et le groupe passera directement au départage.',[['Continuer les questions','pri',null],['Arrêter et passer au départage','danger',toDep]]);
+ else ask('Arrêter le départage ?','Le départage se termine et les résultats du groupe s\'affichent. Le score sera enregistré dans le classement.',[['Continuer le départage','pri',null],['Arrêter et voir les résultats','danger',fin]])};
+function toDep(){S.phase='dep';S.k=0;$('depIntroScore').textContent=num(total());show('dep-intro',3)}
+$('bDepGo').onclick=()=>{S.phase='dep';S.k=0;showQ()};
+document.addEventListener('keydown',e=>{if(document.querySelector('.ov.on')||!$('s-q').classList.contains('on'))return;
+ const k='abcd'.indexOf(e.key.toLowerCase());if(k>=0&&stage==='answer'){answer(k);return}
+ if(k>=0&&stage==='vote')return;
+ if(e.key==='Enter'&&stage==='done'){e.preventDefault();$('bNext').click()}});
+
+// ---------- 5. résultats ----------
+function fin(){S.phase='fin';show('fin',4);
+ const name=S.classe.nom+(S.classe.groupes>1?' – groupe '+S.groupe:'');
+ $('finTitle').textContent='Résultats : '+name;$('finScore').textContent=num(total());
+ $('finDetail').innerHTML=`<div><b>${num(S.ptsMec)}</b>mise en commun</div><div><b>${num(S.ptsDep)}</b>départage</div>`;
+ if(!S.saved){D=load();D.results.push({id:Date.now(),classeId:S.classe.id,classe:S.classe.nom,groupe:S.groupe,date:new Date().toLocaleDateString('fr-FR'),total:total()});save(D);S.saved=true}
+ const g=D.results.slice().sort((a,b)=>b.total-a.total);const pos=g.findIndex(r=>r.total===total())+1;
+ $('finRank').textContent=g.length>1?`${pos===1?'1er':pos+'e'} sur ${g.length} groupes au classement de la semaine.`:'Premier groupe enregistré au classement !'}
+$('bSeeRank').onclick=()=>{renderRank();openOv('ovRank')};
+$('bNewGroup').onclick=()=>{S={};pick={c:null,g:null};renderClasse();show('classe',0)};
+$('bQuit').onclick=()=>ask('Quitter la séance en cours ?','La séance sera abandonnée et son score ne sera pas enregistré.',[['Continuer la séance','pri',null],['Quitter sans enregistrer','danger',()=>{S={};renderClasse();show('classe',0)}]]);
+
+// ---------- classement ----------
+function renderRank(){D=load();
+ $('rankTitle').firstChild.textContent='Classement'+(D.etab?' · '+D.etab:'')+' ';
+ const g=D.results.slice().sort((a,b)=>b.total-a.total);
+ $('tGroupes').innerHTML='<tr><th>#</th><th>Groupe</th><th>Date</th><th style="text-align:right">Points</th><th></th></tr>'+(g.length?g.map((r,i)=>`<tr class="${i===0?'top':''}"><td>${i+1}</td><td>${esc(r.classe)}${r.groupe&&D.classes.find(c=>c.id===r.classeId&&c.groupes>1)?' – groupe '+r.groupe:''}</td><td>${r.date}</td><td class="n">${num(r.total)}</td><td><button class="link" data-del="${r.id}" title="Supprimer ce résultat">✕</button></td></tr>`).join(''):'<tr><td colspan="5">Aucune séance enregistrée pour l\'instant.</td></tr>');
+ const by={};g.forEach(r=>(by[r.classe]=by[r.classe]||[]).push(r.total));
+ const c=Object.entries(by).map(([k,v])=>({k,n:v.length,m:v.reduce((x,y)=>x+y,0)/v.length})).sort((a,b)=>b.m-a.m);
+ $('tClasses').innerHTML='<tr><th>#</th><th>Classe</th><th>Groupes joués</th><th style="text-align:right">Moyenne</th></tr>'+(c.length?c.map((e,i)=>`<tr class="${i===0?'top':''}"><td>${i+1}</td><td>${esc(e.k)}</td><td>${e.n}</td><td class="n">${num(e.m)}</td></tr>`).join(''):'<tr><td colspan="4">—</td></tr>')}
+$('tGroupes').onclick=e=>{const id=e.target.dataset.del;if(!id)return;closeOv('ovRank');
+ ask('Supprimer ce résultat ?','Il disparaîtra du classement (utile pour effacer une séance de test).',[['Annuler','',()=>openOv('ovRank')],['Supprimer','danger',()=>{D=load();D.results=D.results.filter(r=>r.id!==+id);save(D);renderRank();openOv('ovRank')}]])};
+$('bRank').onclick=()=>{renderRank();openOv('ovRank')};
+$('bHelp').onclick=()=>openOv('ovHelp');
+
+// ---------- réglages ----------
+function renderSet(){D=load();$('etab').value=D.etab;$('setPrep').value=D.prep;$('setPar').value=String(D.par);
+ $('tCls').innerHTML='<tr><th>Classe</th><th>Groupes</th><th>Format adapté</th><th></th></tr>'+(D.classes.length?D.classes.map(c=>`<tr><td><b>${esc(c.nom)}</b></td>
+ <td><select data-gr="${c.id}">${[1,2,3].map(n=>`<option value="${n}" ${c.groupes===n?'selected':''}>${n}</option>`).join('')}</select></td>
+ <td><input type="checkbox" data-ad="${c.id}" ${c.adapte?'checked':''}></td>
+ <td><button class="link" data-rm="${c.id}">Retirer</button></td></tr>`).join(''):'<tr><td colspan="4">Aucune classe pour l\'instant : ajoutez-en ci-dessous.</td></tr>')}
+function upd(fn){D=load();fn(D);save(D);renderSet();renderClasse()}
+$('etab').oninput=e=>{D=load();D.etab=e.target.value.trim();save(D)};
+$('setPrep').onchange=e=>upd(d=>d.prep=Math.min(40,Math.max(5,+e.target.value||15)));
+$('setPar').onchange=e=>upd(d=>d.par=+e.target.value);
+$('tCls').onchange=e=>{const g=e.target.dataset.gr,a=e.target.dataset.ad;
+ if(g)upd(d=>d.classes.find(c=>c.id===g).groupes=+e.target.value);
+ if(a)upd(d=>d.classes.find(c=>c.id===a).adapte=e.target.checked)};
+$('tCls').onclick=e=>{const id=e.target.dataset.rm;if(!id)return;const c=D.classes.find(x=>x.id===id);closeOv('ovSet');
+ ask(`Retirer la classe ${esc(c.nom)} ?`,'Elle ne sera plus proposée au début de la séance. Ses scores déjà enregistrés restent dans le classement.',[['Annuler','',()=>openOv('ovSet')],['Retirer','danger',()=>{upd(d=>d.classes=d.classes.filter(x=>x.id!==id));openOv('ovSet')}]])};
+function addClass(){const nom=$('newNom').value.trim();if(!nom){$('newNom').focus();return}
+ if(D.classes.some(c=>c.nom.toLowerCase()===nom.toLowerCase())){$('newNom').select();return}
+ upd(d=>d.classes.push({id:'c'+Date.now(),nom,groupes:+$('newGr').value,adapte:$('newAd').checked}));
+ $('newNom').value='';$('newAd').checked=false;$('newNom').focus()}
+$('bAdd').onclick=addClass;$('newNom').onkeydown=e=>{if(e.key==='Enter')addClass()};
+$('bSet').onclick=()=>{renderSet();openOv('ovSet')};
+$('bResetRank').onclick=()=>{closeOv('ovSet');ask('Tout effacer ?','Tous les scores enregistrés et toutes les classes inscrites seront supprimés. Cette action ne peut pas être annulée.',[['Annuler','',()=>openOv('ovSet')],['Tout effacer','danger',()=>{D=load();D.results=[];D.classes=[];save(D);pick={c:null,g:null};renderSet();renderClasse();openOv('ovSet')}]])};
+// fermer les réglages met à jour l'écran de choix
+$('ovSet').addEventListener('click',()=>setTimeout(renderClasse,0));
+
+renderClasse();show('classe',0);
+}
+</script>
+</body>
+</html>
